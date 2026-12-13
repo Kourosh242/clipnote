@@ -1,0 +1,27 @@
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install Playwright and Chromium
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+      - name: Syntax check
+        run: |
+          for f in extension/*.js; do node --check "$f"; done
+          python -c "import json; json.load(open('extension/manifest.json'))"
+      - name: Regression suites
+        run: python tests/run_all.py
+      - name: Build extension package
+        run: python scripts/package_extension.py

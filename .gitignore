@@ -1,0 +1,13 @@
+# build output
+dist/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+
+# editors / OS
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

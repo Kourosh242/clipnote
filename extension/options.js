@@ -11,9 +11,9 @@
     DEFAULT_WORKSPACE_ID,
     NOTE_COLORS,
     getNotes,
-    saveNotes,
     getSettings,
     saveSettings,
+    patchSettings,
     getCategories,
     saveCategories,
     getWorkspaces,
@@ -56,6 +56,17 @@
     unlockNoteSessionByRecovery,
     attachRecoveryToNote,
     remainingLockoutSeconds,
+    loadUnlockGuard,
+    syncLockSession,
+    commitLockUpgrade,
+    shortcutLetter,
+    updateNotes,
+    addNoteAtomic,
+    patchNoteAtomic,
+    removeNotesAtomic,
+    mapNotesAtomic,
+    sanitizeGithubUrl,
+    lockError,
     checkForUpdates
   } = window.ClipNote;
 
@@ -77,7 +88,7 @@
       import: 'Import',
       export: 'Export',
       noNotes: 'No notes found',
-      noNotesSub: 'Press Ctrl+N to create a new note',
+      noNotesSub: 'Press Alt+N to create a new note',
       lastUpdated: 'Last Updated',
       createdDate: 'Created Date',
       titleAsc: 'Title A-Z',
@@ -142,7 +153,6 @@
       versionStatus: 'Version Status',
       upToDate: 'You are up to date.',
       createdBy: 'Created by ',
-      authorsAnd: ' & ',
       data: 'Data',
       dataHelp: 'All data stays local on your device. No cloud, no server.',
       about: 'About',
@@ -258,6 +268,22 @@
       colorGray: 'Gray',
       tagDeleted: 'Tag removed',
       emptyNoteDiscarded: 'Empty note discarded',
+      lockedNote: 'Locked Note',
+      recoveryRequired: 'Enter both a question and an answer.',
+      unsavedTitle: 'Unsaved changes',
+      unsavedText: 'This note has changes that are not saved yet.',
+      discard: 'Discard',
+      staleSession: 'This note was changed elsewhere. Unlock it again.',
+      recoveryLegacy: 'Recovery for this note must be set again. Unlock it with its password.',
+      recoveryResetNotice: 'The recovery question of this note was removed during the security upgrade. Please set it again.',
+      pinInvalid: 'PIN must be exactly 4 digits.',
+      passwordShort: 'Password must be at least 6 characters.',
+      conflictCopy: 'This note was changed elsewhere. The other version was kept as a copy.',
+      noteGoneElsewhere: 'This note was deleted elsewhere.',
+      sessionRelocked: 'Note locked again',
+      tagRemoveConfirm: 'Remove this tag from {n} note(s)?',
+      lockSaved: 'Lock saved',
+      copyFailedHint: 'Copy failed',
       lockedChars: 'hidden'
     },
     fa: {
@@ -275,7 +301,7 @@
       import: 'ورود',
       export: 'خروجی',
       noNotes: 'یادداشتی پیدا نشد',
-      noNotesSub: 'برای ساخت یادداشت جدید Ctrl+N را بزنید',
+      noNotesSub: 'برای ساخت یادداشت جدید Alt+N را بزنید',
       lastUpdated: 'آخرین ویرایش',
       createdDate: 'تاریخ ایجاد',
       titleAsc: 'عنوان از الف تا ی',
@@ -340,7 +366,6 @@
       versionStatus: 'وضعیت نسخه',
       upToDate: 'شما به‌روز هستید.',
       createdBy: 'ساخته‌شده توسط ',
-      authorsAnd: ' و ',
       data: 'داده‌ها',
       dataHelp: 'همه داده‌ها فقط روی دستگاه شما ذخیره می‌شوند. بدون سرور و بدون فضای ابری.',
       about: 'درباره',
@@ -456,6 +481,22 @@
       colorGray: 'خاکستری',
       tagDeleted: 'برچسب حذف شد',
       emptyNoteDiscarded: 'یادداشت خالی حذف شد',
+      lockedNote: 'یادداشت قفل‌شده',
+      recoveryRequired: 'هم پرسش و هم پاسخ را وارد کنید.',
+      unsavedTitle: 'تغییرات ذخیره‌نشده',
+      unsavedText: 'این یادداشت تغییراتی دارد که هنوز ذخیره نشده‌اند.',
+      discard: 'حذف تغییرات',
+      staleSession: 'این یادداشت در جای دیگری تغییر کرده است. دوباره آن را باز کنید.',
+      recoveryLegacy: 'سؤال بازیابی این یادداشت باید دوباره ثبت شود. آن را با رمز باز کنید.',
+      recoveryResetNotice: 'سؤال بازیابی این یادداشت هنگام ارتقای امنیتی حذف شد. لطفاً دوباره آن را ثبت کنید.',
+      pinInvalid: 'پین باید دقیقاً ۴ رقم باشد.',
+      passwordShort: 'رمز باید حداقل ۶ نویسه باشد.',
+      conflictCopy: 'این یادداشت در جای دیگری تغییر کرده بود. نسخهٔ دیگر به‌صورت یک کپی نگه داشته شد.',
+      noteGoneElsewhere: 'این یادداشت در جای دیگری حذف شده است.',
+      sessionRelocked: 'یادداشت دوباره قفل شد',
+      tagRemoveConfirm: 'این برچسب از {n} یادداشت حذف شود؟',
+      lockSaved: 'قفل ذخیره شد',
+      copyFailedHint: 'کپی انجام نشد',
       lockedChars: 'مخفی'
     }
   };
@@ -488,6 +529,12 @@
   let unlockRecoveryMode = false;
 
   const unlockedNotes = new Set();
+  const freshNotes = new Map();      // notes created with "New Note" that were never filled in
+  let editorBase = { updatedAt: 0, content: '', title: '' };
+  let editorIgnored = [];
+  let dirtyVersion = 0;
+  let savePromise = null;
+  let unsavedResolver = null;
 
   const els = {
     sidebar: document.getElementById('sidebar'),
@@ -578,8 +625,15 @@
     aboutVersion: document.getElementById('about-version'),
     aboutCreatedPrefix: document.getElementById('about-created-prefix'),
     aboutKouroshLink: document.getElementById('about-kourosh-link'),
-    aboutAuthorsAnd: document.getElementById('about-authors-and'),
-    aboutMehdiLink: document.getElementById('about-mehdi-link'),
+
+    btnRelock: document.getElementById('btn-relock'),
+    relockLabel: document.getElementById('relock-label'),
+    unsavedModal: document.getElementById('unsaved-modal'),
+    unsavedTitle: document.getElementById('unsaved-modal-title'),
+    unsavedText: document.getElementById('unsaved-modal-text'),
+    btnUnsavedSave: document.getElementById('btn-unsaved-save'),
+    btnUnsavedDiscard: document.getElementById('btn-unsaved-discard'),
+    btnUnsavedCancel: document.getElementById('btn-unsaved-cancel'),
 
     workspaceModal: document.getElementById('workspace-modal'),
     workspaceModalTitle: document.getElementById('workspace-modal-title'),
@@ -686,6 +740,7 @@
 
   async function init() {
     const migrated = await migrateStorageData();
+    await loadUnlockGuard();
     settings = migrated.settings;
     listMode = settings.fullViewMode === 'timeline' || settings.fullViewMode === 'normal'
       ? 'overview'
@@ -712,7 +767,8 @@
     setupEventListeners();
 
     document.addEventListener('visibilitychange', async () => {
-      if (document.hidden && currentView === 'edit' && isDirty) {
+      // Only the Auto Save setting may save in the background; with it off the text simply stays in the editor.
+      if (document.hidden && currentView === 'edit' && isDirty && settings.autoSave) {
         await saveCurrentNote(false);
       }
       if (!document.hidden && currentView !== 'edit') {
@@ -723,7 +779,7 @@
 
     window.addEventListener('beforeunload', (event) => {
       if (currentView === 'edit' && isDirty) {
-        saveCurrentNote(false);
+        if (settings.autoSave) saveCurrentNote(false);
         event.preventDefault();
         event.returnValue = '';
       }
@@ -746,6 +802,10 @@
       workspaces = DEFAULT_WORKSPACES.map(createWorkspace);
       await saveWorkspaces(workspaces);
     }
+
+    // Unlocked sessions are re-aligned with what is stored (another tab / the popup / an import changed it).
+    const { dropped } = await syncLockSession(lockSession, allNotes);
+    dropped.forEach(id => unlockedNotes.delete(id));
   }
 
   function applyLocale() {
@@ -809,22 +869,18 @@
     document.getElementById('language-select-label').textContent = t('languageSelect');
     document.getElementById('language-help').textContent = t('languageHelp');
     if (els.versionStatusLabel) els.versionStatusLabel.textContent = t('versionStatus');
-    if (els.versionStatusValue) els.versionStatusValue.textContent = `v${chrome.runtime.getManifest().version || '1.3.3'}`;
+    if (els.versionStatusValue) els.versionStatusValue.textContent = `v${chrome.runtime.getManifest().version || '2.0.0'}`;
     document.getElementById('data-title').textContent = t('data');
     document.getElementById('data-help').textContent = t('dataHelp');
     document.getElementById('about-title').textContent = t('about');
     if (els.aboutVersion) {
-      els.aboutVersion.textContent = 'v' + (chrome.runtime.getManifest().version || '1.3.3');
+      els.aboutVersion.textContent = 'v' + (chrome.runtime.getManifest().version || '2.0.0');
     }
+    if (els.relockLabel) els.relockLabel.textContent = t('relock');
     if (els.aboutCreatedPrefix) els.aboutCreatedPrefix.textContent = t('createdBy');
-    if (els.aboutAuthorsAnd) els.aboutAuthorsAnd.textContent = t('authorsAnd');
     if (els.aboutKouroshLink) {
       els.aboutKouroshLink.textContent = 'Kourosh';
       els.aboutKouroshLink.href = 'https://github.com/Kourosh242';
-    }
-    if (els.aboutMehdiLink) {
-      els.aboutMehdiLink.textContent = 'Mehdi';
-      els.aboutMehdiLink.href = 'https://github.com/MR-SHARIFI-Dev';
     }
     document.getElementById('about-desc').textContent = t('aboutDesc');
     document.getElementById('total-notes-label').textContent = t('totalNotes');
@@ -899,6 +955,7 @@
     }
 
     if (view === 'edit' && id) {
+      await showView('list');
       await openEditor(id);
       return;
     }
@@ -920,17 +977,34 @@
 
   async function handleStorageChanges(changes, areaName) {
     if (areaName !== 'local') return;
+    if (changes[STORAGE_KEYS.UNLOCK_GUARD]) loadUnlockGuard().catch(() => {});
     const keys = [STORAGE_KEYS.NOTES, STORAGE_KEYS.SETTINGS, STORAGE_KEYS.WORKSPACES, STORAGE_KEYS.CATEGORIES, STORAGE_KEYS.CUSTOM_TAGS];
     if (!Object.keys(changes).some(key => keys.includes(key))) return;
-    if (currentView === 'edit' && isDirty) return;
 
     await refreshState();
     await applyTheme(settings);
+
+    // Never throw away what is being typed: while the editor has unsaved changes only the surroundings are refreshed.
+    const editing = currentView === 'edit' && currentNoteId;
     renderAllListState();
 
-    if (currentView === 'edit' && currentNoteId) {
+    if (editing) {
       const note = findNote(currentNoteId);
-      if (note) fillEditor(note);
+      if (!note) {
+        if (!isDirty) {
+          showToast(t('noteGoneElsewhere'), 'warning');
+          currentNoteId = null;
+          await showView('list');
+        }
+      } else if (!isDirty && !savePromise) {
+        if (isProtected(note) && !lockSession.has(note.id) && !unlockedNotes.has(note.id)) {
+          showToast(t('staleSession'), 'warning');
+          currentNoteId = null;
+          await showView('list');
+        } else if (note.updatedAt !== editorBase.updatedAt || note.content !== editorBase.content || note.title !== editorBase.title) {
+          fillEditor(note); // changed elsewhere and nothing unsaved here
+        }
+      }
     }
     if (currentView === 'settings') loadSettingsUI();
   }
@@ -939,22 +1013,25 @@
     els.collapseBtn.addEventListener('click', async () => {
       els.sidebar.classList.toggle('collapsed');
       settings.sidebarCollapsed = els.sidebar.classList.contains('collapsed');
-      await saveSettings({ ...settings });
+      await patchSettings({ sidebarCollapsed: settings.sidebarCollapsed });
     });
 
-    els.navAllNotes.addEventListener('click', async () => {
+    els.navAllNotes.addEventListener('click', () => showListFor(() => {
       currentScope = 'all';
       currentCategoryFilter = null;
       currentTagFilter = null;
-      await showView('list');
-    });
+    }));
 
-    els.globalSearch.addEventListener('input', () => renderNotesList());
+    els.globalSearch.addEventListener('input', () => {
+      // Searching from the sidebar always shows the results (it used to do nothing while an editor was open).
+      if (currentView !== 'list') showListFor(() => {});
+      else renderNotesList();
+    });
     els.btnAddWorkspace.addEventListener('click', () => openWorkspaceModal());
     els.btnAddCategory.addEventListener('click', () => openCategoryModal());
     els.btnNewNote.addEventListener('click', createNewNote);
     els.btnNewNoteHeader.addEventListener('click', createNewNote);
-    els.btnSettingsNav.addEventListener('click', () => showView('settings'));
+    els.btnSettingsNav.addEventListener('click', () => guardedNavigate(() => showView('settings')));
 
     els.listSearch.addEventListener('input', () => renderNotesList());
     els.listSort.addEventListener('change', (e) => {
@@ -965,7 +1042,7 @@
       currentScope = e.target.value;
       if (currentScope !== 'all') {
         settings.currentWorkspaceId = currentScope;
-        await saveSettings({ ...settings, currentWorkspaceId: currentScope });
+        await patchSettings({ currentWorkspaceId: currentScope });
       }
       currentCategoryFilter = null;
       currentTagFilter = null;
@@ -973,11 +1050,12 @@
     });
     els.btnOverviewView.addEventListener('click', () => setListMode('overview'));
 
-    els.btnBack.addEventListener('click', async () => {
-      if (await maybeDiscardEmptyNewNote()) return;
-      if (isDirty) await saveCurrentNote(false);
-      await showView('list');
-    });
+    els.btnBack.addEventListener('click', () => guardedNavigate(() => showView('list')));
+
+    els.btnUnsavedSave.addEventListener('click', () => resolveUnsaved('save'));
+    els.btnUnsavedDiscard.addEventListener('click', () => resolveUnsaved('discard'));
+    els.btnUnsavedCancel.addEventListener('click', () => resolveUnsaved('cancel'));
+    els.btnRelock.addEventListener('click', relockCurrentNoteSession);
 
     els.noteTitle.addEventListener('input', onEditorInput);
     els.noteContent.addEventListener('input', () => {
@@ -1010,7 +1088,12 @@
     els.btnPaste.addEventListener('click', async () => {
       const text = await readFromClipboard();
       if (text) {
-        els.noteContent.value += text;
+        // Insert at the caret (replacing the selection) instead of always appending at the end.
+        const field = els.noteContent;
+        const start = typeof field.selectionStart === 'number' ? field.selectionStart : field.value.length;
+        const end = typeof field.selectionEnd === 'number' ? field.selectionEnd : start;
+        field.setRangeText(text, start, end, 'end');
+        field.focus();
         onEditorInput();
         updatePreview();
         updateCharCount();
@@ -1048,14 +1131,12 @@
     els.btnCancelWorkspace.addEventListener('click', closeWorkspaceModal);
     els.workspaceInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') saveWorkspaceFromModal();
-      if (e.key === 'Escape') closeWorkspaceModal();
     });
 
     els.btnSaveCategory.addEventListener('click', saveCategoryFromModal);
     els.btnCancelCategory.addEventListener('click', closeCategoryModal);
     els.categoryInput.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') saveCategoryFromModal();
-      if (e.key === 'Escape') closeCategoryModal();
     });
 
     els.btnConfirmDelete.addEventListener('click', deleteCurrentNote);
@@ -1073,11 +1154,9 @@
     els.btnToggleUnlockSecret.addEventListener('click', () => togglePasswordField(els.unlockSecret));
     els.unlockSecret.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') confirmUnlock();
-      if (e.key === 'Escape') closeUnlockModal();
     });
     els.unlockRecoveryAnswer.addEventListener('keydown', (e) => {
       if (e.key === 'Enter') handleRecoveryUnlock();
-      if (e.key === 'Escape') closeUnlockModal();
     });
 
     els.modeTabs.forEach(tab => {
@@ -1096,25 +1175,118 @@
     });
 
     document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's' && currentView === 'edit') {
+      if (e.isComposing) return;
+      if (e.key === 'Escape') {
+        if (e.defaultPrevented) return;
+        handleEscape(e);
+        return;
+      }
+      if (anyModalOpen()) return;
+
+      const mod = e.ctrlKey || e.metaKey;
+      const letter = shortcutLetter(e);
+      if (mod && !e.altKey && !e.shiftKey && letter === 's' && currentView === 'edit') {
         e.preventDefault();
         saveCurrentNote(true);
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'f') {
+      } else if (mod && !e.altKey && !e.shiftKey && letter === 'f') {
         if (currentView === 'edit') return;
         e.preventDefault();
         els.listSearch.focus();
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'n') {
+      } else if ((mod || e.altKey) && !e.shiftKey && letter === 'n') {
+        // Ctrl/Cmd+N is reserved by the browser; Alt+N is the dependable shortcut.
         e.preventDefault();
         createNewNote();
-      }
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z' && currentView === 'edit') {
+      } else if (mod && !e.altKey && letter === 'z' && currentView === 'edit') {
         e.preventDefault();
-        undoEditorChange();
+        if (e.shiftKey) redoEditorChange();
+        else undoEditorChange();
+      } else if (mod && !e.altKey && !e.shiftKey && letter === 'y' && currentView === 'edit') {
+        e.preventDefault();
+        redoEditorChange();
       }
-      if (e.key === 'Escape') handleEscape();
     });
+  }
+
+  function anyModalOpen() {
+    return [els.unsavedModal, els.workspaceModal, els.categoryModal, els.deleteModal, els.lockModal, els.unlockModal]
+      .some(modal => modal && !modal.classList.contains('cn-hidden'));
+  }
+
+  // ---- leaving the editor never loses text ----
+  function discardEditorChanges() {
+    clearTimeout(autoSaveTimer);
+    clearTimeout(historyTimer);
+    isDirty = false;
+    dirtyVersion += 1;
+    els.autoSaveStatus.textContent = '';
+  }
+
+  function askUnsavedChanges() {
+    if (unsavedResolver) unsavedResolver('cancel');
+    els.unsavedTitle.textContent = t('unsavedTitle');
+    els.unsavedText.textContent = t('unsavedText');
+    els.btnUnsavedSave.textContent = t('save');
+    els.btnUnsavedDiscard.textContent = t('discard');
+    els.btnUnsavedCancel.textContent = t('cancel');
+    els.unsavedModal.classList.remove('cn-hidden');
+    els.btnUnsavedSave.focus();
+    return new Promise(resolve => { unsavedResolver = resolve; });
+  }
+
+  function resolveUnsaved(choice) {
+    els.unsavedModal.classList.add('cn-hidden');
+    const resolver = unsavedResolver;
+    unsavedResolver = null;
+    if (resolver) resolver(choice);
+  }
+
+  async function discardIfPristineFreshNote() {
+    const note = findNote();
+    if (!note || currentView !== 'edit' || !freshNotes.has(note.id)) return false;
+    const initial = freshNotes.get(note.id);
+    const pristine = !els.noteTitle.value.trim()
+      && !els.noteContent.value.trim()
+      && !isProtected(note)
+      && !note.content && !note.title
+      && JSON.stringify(parseTagsInput(els.noteTags.value)) === JSON.stringify(initial.tags);
+    if (!pristine) return false;
+    const outcome = await removeNotesAtomic(note.id);
+    if (!outcome.ok) return false;
+    allNotes = outcome.notes;
+    unlockedNotes.delete(note.id);
+    lockSession.delete(note.id);
+    freshNotes.delete(note.id);
+    currentNoteId = null;
+    discardEditorChanges();
+    showToast(t('emptyNoteDiscarded'), 'info');
+    return true;
+  }
+
+  // Resolves true when it is fine to leave the editor (saved, discarded on purpose, or nothing to save).
+  async function leaveEditorSafely() {
+    if (currentView !== 'edit') return true;
+    if (await discardIfPristineFreshNote()) return true;
+    if (!isDirty) return true;
+    if (settings.autoSave) return saveCurrentNote(false);
+    const choice = await askUnsavedChanges();
+    if (choice === 'cancel') return false;
+    if (choice === 'save') return saveCurrentNote(true);
+    discardEditorChanges();
+    return true;
+  }
+
+  async function guardedNavigate(action) {
+    if (!(await leaveEditorSafely())) return false;
+    await action();
+    return true;
+  }
+
+  async function showListFor(applyFilters) {
+    if (!(await leaveEditorSafely())) return false;
+    applyFilters();
+    if (currentView !== 'list') await showView('list');
+    else renderAllListState();
+    return true;
   }
 
   function onEditorInput() {
@@ -1161,13 +1333,25 @@
     window.history.replaceState({}, '', url);
   }
 
-  async function handleEscape() {
-    if (!els.workspaceModal.classList.contains('cn-hidden')) return closeWorkspaceModal();
-    if (!els.categoryModal.classList.contains('cn-hidden')) return closeCategoryModal();
-    if (!els.deleteModal.classList.contains('cn-hidden')) return closeDeleteModal();
-    if (!els.lockModal.classList.contains('cn-hidden')) return closeLockModal();
-    if (!els.unlockModal.classList.contains('cn-hidden')) return closeUnlockModal();
-    if (currentView === 'edit' || currentView === 'settings') await showView('list');
+  async function handleEscape(e) {
+    // One layer per key press: only the top-most open dialog closes.
+    const layers = [
+      [els.unsavedModal, () => resolveUnsaved('cancel')],
+      [els.workspaceModal, closeWorkspaceModal],
+      [els.categoryModal, closeCategoryModal],
+      [els.deleteModal, closeDeleteModal],
+      [els.lockModal, closeLockModal],
+      [els.unlockModal, closeUnlockModal]
+    ];
+    for (const [modal, close] of layers) {
+      if (modal && !modal.classList.contains('cn-hidden')) {
+        if (e) e.preventDefault();
+        close();
+        return;
+      }
+    }
+    if (currentView === 'edit') await guardedNavigate(() => showView('list'));
+    else if (currentView === 'settings') await showView('list');
   }
 
   function updateScopeSelectionUI() {
@@ -1176,6 +1360,7 @@
 
   function renderWorkspaceSelectors() {
     els.listWorkspaceFilter.innerHTML = `<option value="all">${t('allScopes')}</option>`;
+    const unsavedWorkspace = isDirty ? els.noteWorkspace.value : '';
     els.noteWorkspace.innerHTML = '';
 
     workspaces.forEach(workspace => {
@@ -1191,7 +1376,10 @@
     });
 
     els.listWorkspaceFilter.value = workspaces.some(workspace => workspace.id === currentScope) ? currentScope : 'all';
-    const editorWorkspaceId = findNote()?.workspaceId || settings.currentWorkspaceId || workspaces[0]?.id || DEFAULT_WORKSPACE_ID;
+    const storedWorkspaceId = findNote()?.workspaceId || settings.currentWorkspaceId || workspaces[0]?.id || DEFAULT_WORKSPACE_ID;
+    const editorWorkspaceId = unsavedWorkspace && workspaces.some(workspace => workspace.id === unsavedWorkspace)
+      ? unsavedWorkspace
+      : storedWorkspaceId;
     els.noteWorkspace.value = workspaces.some(workspace => workspace.id === editorWorkspaceId) ? editorWorkspaceId : (workspaces[0]?.id || DEFAULT_WORKSPACE_ID);
     updateScopeSelectionUI();
   }
@@ -1240,12 +1428,13 @@
       `;
       item.addEventListener('click', async (e) => {
         if (e.target.closest('.cn-category-actions')) return;
-        currentScope = workspace.id;
-        settings.currentWorkspaceId = workspace.id;
-        currentCategoryFilter = null;
-        currentTagFilter = null;
-        await saveSettings({ ...settings, currentWorkspaceId: workspace.id });
-        renderAllListState();
+        const moved = await showListFor(() => {
+          currentScope = workspace.id;
+          settings.currentWorkspaceId = workspace.id;
+          currentCategoryFilter = null;
+          currentTagFilter = null;
+        });
+        if (moved) await patchSettings({ currentWorkspaceId: workspace.id });
       });
       item.querySelector('[data-action="edit"]').addEventListener('click', (e) => {
         e.stopPropagation();
@@ -1274,11 +1463,10 @@
           <button class="cn-action-btn cn-btn-sm danger" data-action="delete" type="button">🗑</button>
         </div>
       `;
-      item.addEventListener('click', () => {
+      item.addEventListener('click', () => showListFor(() => {
         currentCategoryFilter = currentCategoryFilter === category ? null : category;
         currentTagFilter = null;
-        renderAllListState();
-      });
+      }));
       item.querySelector('[data-action="edit"]').addEventListener('click', (e) => {
         e.stopPropagation();
         openCategoryModal(category);
@@ -1288,8 +1476,9 @@
         const confirmed = confirm(t('categoryDeleteConfirm', { name: category }));
         if (!confirmed) return;
         categories = categories.filter(item => item !== category);
-        allNotes.forEach(note => { if (note.category === category) note.category = ''; });
-        await Promise.all([saveCategories(categories), saveNotes(allNotes)]);
+        const mapped = await mapNotesAtomic(note => (note.category === category ? { ...note, category: '' } : note));
+        if (mapped.ok && mapped.notes) allNotes = mapped.notes;
+        await saveCategories(categories);
         currentCategoryFilter = null;
         renderAllListState();
         showToast(t('categoryDeleted'), 'success');
@@ -1316,9 +1505,10 @@
       item.innerHTML = `<span class="cn-tag">${escapeHtml(tag)}</span><span class="cn-nav-count">${count}</span>${canDelete ? '<button class="cn-action-btn danger cn-tag-delete" type="button" data-action="delete-tag" title="×">×</button>' : ''}`;
       item.addEventListener('click', (event) => {
         if (event.target.closest('[data-action="delete-tag"]')) return;
-        currentTagFilter = currentTagFilter === tag ? null : tag;
-        currentCategoryFilter = null;
-        renderAllListState();
+        showListFor(() => {
+          currentTagFilter = currentTagFilter === tag ? null : tag;
+          currentCategoryFilter = null;
+        });
       });
       if (canDelete) {
         item.querySelector('[data-action="delete-tag"]').addEventListener('click', async (event) => {
@@ -1418,7 +1608,7 @@
     card.innerHTML = `
       <div class="cn-note-header">
         <div class="cn-note-title-wrap">
-          <h3 class="cn-note-title" dir="auto">${escapeHtml(note.title || t('untitled'))}</h3>
+          <h3 class="cn-note-title" dir="auto">${escapeHtml(note.title || (isProtected(note) ? t('lockedNote') : t('untitled')))}</h3>
           ${isProtected(note) ? '<span class="cn-note-lock-icon" title="Locked">🔒</span>' : ''}
           ${note.isPinned ? '<span class="cn-note-source-icon" title="Pinned">📌</span>' : ''}
           ${note.isFavorite ? '<span class="cn-note-source-icon" title="Favorite">⭐</span>' : ''}
@@ -1467,28 +1657,24 @@
     els.settingsNoteCount.textContent = allNotes.length;
   }
 
-  async function maybeDiscardEmptyNewNote() {
-    const note = findNote();
-    if (!note || currentView !== 'edit') return false;
-    const title = (els.noteTitle.value || '').trim();
-    const content = (els.noteContent.value || '').trim();
-    const tags = parseTagsInput(els.noteTags.value);
-    const empty = !title && !content && !tags.length && !isProtected(note);
-    if (!empty) return false;
-    allNotes = allNotes.filter(entry => entry.id !== note.id);
-    await saveNotes(allNotes);
-    unlockedNotes.delete(note.id);
-    lockSession.delete(note.id);
-    currentNoteId = null;
-    isDirty = false;
-    showToast(t('emptyNoteDiscarded'), 'info');
-    await showView('list');
-    return true;
-  }
-
   async function deleteCustomTag(tag) {
     const normalized = normalizeTag(tag);
     if (!normalized) return;
+
+    // A tag that notes still use is removed from those notes too (otherwise it would just reappear).
+    const usedBy = allNotes.filter(note => (note.tags || []).includes(normalized)).length;
+    if (usedBy > 0 && !confirm(t('tagRemoveConfirm', { n: usedBy }))) return;
+
+    if (usedBy > 0) {
+      const mapped = await mapNotesAtomic(note => (
+        (note.tags || []).includes(normalized)
+          ? { ...note, tags: (note.tags || []).filter(item => item !== normalized) }
+          : note
+      ));
+      if (!mapped.ok) return;
+      if (mapped.notes) allNotes = mapped.notes;
+    }
+
     customTags = (customTags || []).filter(item => item !== normalized);
     const saved = await saveCustomTags(customTags);
     if (!saved) return;
@@ -1496,6 +1682,7 @@
     renderTagSuggestionsDataList();
     renderQuickTagPanel();
     renderTagsSidebar();
+    renderNotesList();
     showToast(t('tagDeleted'), 'success');
   }
 
@@ -1503,47 +1690,67 @@
     if (!els.versionStatusText) return;
     const section = document.querySelector('.cn-version-status');
     const icon = section ? section.querySelector('.cn-version-status-icon') : null;
-    els.versionStatusText.innerHTML = `<strong>${t('checkingUpdates')}</strong>`;
+
+    // Built with DOM nodes: nothing that came from the network or storage is ever parsed as HTML.
+    const setStatus = (message, url = '') => {
+      els.versionStatusText.textContent = '';
+      const strong = document.createElement('strong');
+      strong.textContent = message;
+      els.versionStatusText.appendChild(strong);
+      if (url) {
+        els.versionStatusText.appendChild(document.createTextNode(' '));
+        const link = document.createElement('a');
+        link.href = url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = t('viewRelease');
+        els.versionStatusText.appendChild(link);
+      }
+    };
+
+    setStatus(t('checkingUpdates'));
     try {
       const info = await checkForUpdates(false);
-      const version = chrome.runtime.getManifest().version || '1.3.3';
+      const version = chrome.runtime.getManifest().version || '2.0.0';
       if (els.versionStatusValue) els.versionStatusValue.textContent = `v${version}`;
       if (info && info.hasUpdate) {
         if (section) section.classList.add('has-update');
         if (icon) icon.textContent = '!';
-        const url = info.latestReleaseUrl || info.url || 'https://github.com/Kourosh242/clipnote';
-        els.versionStatusText.innerHTML = `<strong>${t('updateAvailable')}</strong> <a href="${url}" target="_blank" rel="noopener noreferrer">${t('viewRelease')}</a>`;
+        const url = sanitizeGithubUrl(info.latestReleaseUrl) || sanitizeGithubUrl(info.url) || 'https://github.com/Kourosh242/clipnote/releases';
+        setStatus(t('updateAvailable'), url);
       } else if (info && info.error) {
         if (section) section.classList.remove('has-update');
         if (icon) icon.textContent = '!';
-        els.versionStatusText.innerHTML = `<strong>${t('updateCheckFailed')}</strong>`;
+        setStatus(t('updateCheckFailed'));
       } else {
         if (section) section.classList.remove('has-update');
         if (icon) icon.textContent = '✓';
-        els.versionStatusText.innerHTML = `<strong>${t('upToDate')}</strong>`;
+        setStatus(t('upToDate'));
       }
     } catch (error) {
       if (section) section.classList.remove('has-update');
-      els.versionStatusText.innerHTML = `<strong>${t('updateCheckFailed')}</strong>`;
+      setStatus(t('updateCheckFailed'));
     }
   }
 
   async function createNewNote() {
-    if (currentView === 'edit' && isDirty) await saveCurrentNote(false);
+    if (!(await leaveEditorSafely())) return;
     const workspaceId = currentScope === 'all' ? (settings.currentWorkspaceId || workspaces[0]?.id || DEFAULT_WORKSPACE_ID) : currentScope;
+    const initialTags = currentTagFilter ? [currentTagFilter] : [];
     const note = createNote({
       title: '',
       content: '',
       color: settings.defaultColor || 'blue',
       category: currentCategoryFilter || '',
       workspaceId,
-      tags: currentTagFilter ? [currentTagFilter] : []
+      tags: initialTags
     }, workspaces);
-    allNotes.unshift(note);
-    const created = await saveNotes(allNotes);
-    if (!created) return;
+    const outcome = await addNoteAtomic(note);
+    if (!outcome.ok) return;
+    allNotes = outcome.notes;
     currentNoteId = note.id;
     unlockedNotes.add(note.id);
+    freshNotes.set(note.id, { tags: normalizeTags(initialTags) });
     isDirty = false;
     updateCounts();
     await openEditor(note.id);
@@ -1594,13 +1801,19 @@
     renderSuggestionPanel();
     renderLockState();
     renderSourceMeta(note);
+    editorBase = { updatedAt: note.updatedAt, content: note.content, title: note.title };
+    editorIgnored = normalizeTags(note.ignoredSuggestedTags || []);
     pushEditorHistory(getCurrentNoteValues(), true);
   }
 
   function getCurrentNoteValues() {
+    const openNote = findNote();
+    const fallbackTitle = openNote && isProtected(openNote)
+      ? t('lockedNote')
+      : (truncateText(els.noteContent.value.split('\n').find(line => line.trim()) || '', 60) || t('untitled'));
     return {
       id: currentNoteId,
-      title: els.noteTitle.value.trim() || truncateText(els.noteContent.value.split('\n').find(Boolean) || '', 60) || t('untitled'),
+      title: els.noteTitle.value.trim() || fallbackTitle,
       content: els.noteContent.value,
       workspaceId: els.noteWorkspace.value || DEFAULT_WORKSPACE_ID,
       category: els.noteCategory.value || '',
@@ -1679,10 +1892,19 @@
   }
 
   function undoEditorChange() {
+    flushPendingHistoryCapture(); // a change typed in the last moments must be undoable too
     if (editorHistoryIndex <= 0) return;
     editorHistoryIndex -= 1;
-    const snapshot = editorHistory[editorHistoryIndex];
-    applyEditorState(snapshot, true);
+    applyEditorState(editorHistory[editorHistoryIndex], true);
+    updateUndoButtonState();
+    scheduleAutoSave();
+  }
+
+  function redoEditorChange() {
+    flushPendingHistoryCapture();
+    if (editorHistoryIndex >= editorHistory.length - 1) return;
+    editorHistoryIndex += 1;
+    applyEditorState(editorHistory[editorHistoryIndex], true);
     updateUndoButtonState();
     scheduleAutoSave();
   }
@@ -1692,56 +1914,128 @@
     els.btnUndo.disabled = editorHistoryIndex <= 0;
   }
 
+  // Saves never overlap: a second request waits for the running one.
   async function saveCurrentNote(manual = false) {
-    if (!currentNoteId) return;
-    const existing = findNote();
-    if (!existing) return;
+    while (savePromise) {
+      try { await savePromise; } catch (error) { /* the running save reports its own error */ }
+    }
+    const run = performSave(manual);
+    savePromise = run;
+    try {
+      return await run;
+    } finally {
+      if (savePromise === run) savePromise = null;
+    }
+  }
+
+  async function performSave(manual) {
+    if (!currentNoteId) return true;
+    const noteId = currentNoteId;
+    const existing = findNote(noteId);
+    if (!existing) return false;
     if (!isDirty) {
       if (manual) showToast(t('nothingToSave'), 'info');
-      return;
+      return true;
     }
 
     flushPendingHistoryCapture();
     const values = getCurrentNoteValues();
-    const index = allNotes.findIndex(note => note.id === currentNoteId);
-    if (index === -1) return;
+    const { content: plaintext, ...metadata } = values;
+    const versionAtSave = dirtyVersion;
+    const base = { ...editorBase };
+    const ignored = normalizeTags(editorIgnored);
+    let conflictCopyCreated = false;
 
-    const next = createNote({
-      ...existing,
-      ...values,
-      createdAt: existing.createdAt,
-      updatedAt: Date.now(),
-      lock: existing.lock,
-      source: existing.source,
-      ignoredSuggestedTags: existing.ignoredSuggestedTags
-    }, workspaces);
+    let outcome;
     try {
-      await persistUnlockedContent(next, values.content, lockSession);
+      // Applied to the LATEST stored array under the notes lock: notes saved elsewhere meanwhile stay untouched.
+      outcome = await updateNotes(async notes => {
+        const index = notes.findIndex(note => note.id === noteId);
+        if (index === -1) return { result: { missing: true } };
+        const latest = notes[index];
+
+        let conflictCopy = null;
+        if (base.updatedAt && latest.updatedAt !== base.updatedAt && (latest.content !== base.content || latest.title !== base.title)) {
+          // Another window changed this note after the editor loaded it: keep that version as a copy.
+          conflictCopy = createNote({
+            ...latest,
+            id: undefined,
+            title: `${latest.title || t('untitled')} (${isFa() ? 'نسخهٔ تعارض' : 'conflict copy'})`,
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+            lock: latest.lock ? { ...latest.lock } : latest.lock
+          }, workspaces);
+        }
+
+        const next = createNote({
+          ...latest,
+          ...metadata,
+          createdAt: latest.createdAt,
+          updatedAt: Date.now(),
+          lock: latest.lock ? { ...latest.lock } : latest.lock,
+          source: latest.source,
+          ignoredSuggestedTags: ignored
+        }, workspaces);
+        // For an encrypted note this re-encrypts with the session key; for a plain note it stores the text.
+        await persistUnlockedContent(next, plaintext, lockSession);
+
+        const updated = notes.slice();
+        updated[index] = next;
+        if (conflictCopy) updated.unshift(conflictCopy);
+        conflictCopyCreated = Boolean(conflictCopy);
+        return { notes: updated, result: { note: next } };
+      });
     } catch (error) {
-      showToast(t('unlockFirst'), 'warning');
-      return;
+      const code = error && error.code;
+      if (code === 'STALE_SESSION') {
+        unlockedNotes.delete(noteId);
+        lockSession.delete(noteId);
+        showToast(t('staleSession'), 'warning');
+        const locked = findNote(noteId);
+        if (locked) openUnlockModal(locked, () => { unlockedNotes.add(noteId); saveCurrentNote(true); });
+      } else {
+        showToast(t('unlockFirst'), 'warning');
+      }
+      return false;
     }
-    allNotes[index] = next;
 
-    const saved = await saveNotes(allNotes);
-    if (!saved) return;
-    await mergeCustomTags(allNotes[index].tags);
+    if (!outcome.ok) return false;
+    if (outcome.result && outcome.result.missing) {
+      showToast(t('noteGoneElsewhere'), 'warning');
+      return false;
+    }
 
-    isDirty = false;
+    const savedNote = outcome.result.note;
+    allNotes = outcome.notes;
+    editorBase = { updatedAt: savedNote.updatedAt, content: savedNote.content, title: savedNote.title };
+    freshNotes.delete(noteId);
+    await mergeCustomTags(savedNote.tags);
     customTags = await getCustomTags();
-    els.autoSaveStatus.textContent = manual ? t('saved') : t('autosaved');
-    els.noteUpdated.textContent = `${t('updated')}: ${localDate(allNotes[index].updatedAt)}`;
+
+    if (dirtyVersion === versionAtSave) {
+      isDirty = false;
+      els.autoSaveStatus.textContent = manual ? t('saved') : t('autosaved');
+    } else {
+      // The user kept typing while the save was running: those keystrokes are still unsaved.
+      isDirty = true;
+      els.autoSaveStatus.textContent = t('changesUnsaved');
+      scheduleAutoSave();
+    }
+    els.noteUpdated.textContent = `${t('updated')}: ${localDate(savedNote.updatedAt)}`;
     pushEditorHistory(getCurrentNoteValues());
     renderAllListState();
     renderQuickTagPanel();
     renderSuggestionPanel();
     renderLockState();
-    renderSourceMeta(allNotes[index]);
-    if (manual) showToast(t('saveSuccess'), 'success');
+    renderSourceMeta(savedNote);
+    if (conflictCopyCreated) showToast(t('conflictCopy'), 'warning');
+    else if (manual) showToast(t('saveSuccess'), 'success');
+    return true;
   }
 
   function markDirty() {
     isDirty = true;
+    dirtyVersion += 1;
     els.autoSaveStatus.textContent = t('changesUnsaved');
   }
 
@@ -1751,34 +2045,16 @@
     autoSaveTimer = setTimeout(() => saveCurrentNote(false), 800);
   }
 
-  async function duplicateCurrentNote() {
-    const note = findNote();
-    if (!note) return;
-    const duplicate = createNote({
-      ...note,
-      id: undefined,
-      title: `${note.title || t('untitled')} (Copy)`,
-      createdAt: Date.now(),
-      updatedAt: Date.now()
-    }, workspaces);
-    allNotes.unshift(duplicate);
-    const duplicated = await saveNotes(allNotes);
-    if (!duplicated) return;
-    unlockedNotes.add(duplicate.id);
-    currentNoteId = duplicate.id;
-    updateCounts();
-    await openEditor(duplicate.id);
-    showToast(t('noteDuplicated'), 'success');
-  }
-
   async function deleteCurrentNote() {
-    allNotes = allNotes.filter(note => note.id !== currentNoteId);
-    const deleted = await saveNotes(allNotes);
-    if (!deleted) return;
-    unlockedNotes.delete(currentNoteId);
-    lockSession.delete(currentNoteId);
+    const noteId = currentNoteId;
+    const outcome = await removeNotesAtomic(noteId);
+    if (!outcome.ok) return;
+    allNotes = outcome.notes;
+    unlockedNotes.delete(noteId);
+    lockSession.delete(noteId);
+    freshNotes.delete(noteId);
     currentNoteId = null;
-    isDirty = false;
+    discardEditorChanges();
     closeDeleteModal();
     showToast(t('noteDeleted'), 'success');
     await showView('list');
@@ -1831,7 +2107,7 @@
 
   function currentSuggestions() {
     const note = findNote();
-    return suggestTags(`${els.noteTitle.value}\n${els.noteContent.value}`, parseTagsInput(els.noteTags.value), note?.ignoredSuggestedTags || []);
+    return suggestTags(`${els.noteTitle.value}\n${els.noteContent.value}`, parseTagsInput(els.noteTags.value), editorIgnored);
   }
 
   function renderSuggestionPanel() {
@@ -1861,7 +2137,7 @@
       });
       item.querySelector('[data-action="ignore"]').addEventListener('click', () => {
         if (!note) return;
-        note.ignoredSuggestedTags = normalizeTags([...(note.ignoredSuggestedTags || []), tag]);
+        editorIgnored = normalizeTags([...editorIgnored, tag]);
         markDirty();
         renderSuggestionPanel();
         scheduleAutoSave();
@@ -1883,13 +2159,18 @@
     const value = prompt(t('enterTagName'));
     const tag = normalizeTag(value || '');
     if (!tag) return;
-    customTags = normalizeTags([...customTags, tag]);
-    await saveCustomTags(customTags);
+
+    // The editor is updated (and marked dirty) BEFORE the custom tag is stored, so the storage event caused
+    // by that write can never overwrite the field the user just changed.
     addTagToInput(tag, els.noteTags);
-    markDirty();
-    renderTagSuggestionsDataList();
+    onEditorInput();
     renderQuickTagPanel();
     renderSuggestionPanel();
+
+    await mergeCustomTags([tag]);
+    customTags = await getCustomTags();
+    renderTagSuggestionsDataList();
+    renderQuickTagPanel();
     showToast(t('customTagAdded'), 'success');
   }
 
@@ -1897,15 +2178,6 @@
     const suggestions = currentSuggestions();
     if (!suggestions.length) return showToast(t('suggestionsEmpty'), 'info');
     els.noteTags.value = formatTagsInput([...parseTagsInput(els.noteTags.value), ...suggestions]);
-    markDirty();
-    renderQuickTagPanel();
-    renderSuggestionPanel();
-    scheduleAutoSave();
-  }
-
-  function mergeSuggestionsIntoInput() {
-    els.noteTags.value = formatTagsInput([...parseTagsInput(els.noteTags.value), ...currentSuggestions()]);
-    els.noteTags.focus();
     markDirty();
     renderQuickTagPanel();
     renderSuggestionPanel();
@@ -2021,7 +2293,11 @@
     els.btnLockNote.classList.toggle('cn-hidden', locked);
     els.btnChangeLock.classList.toggle('cn-hidden', !locked);
     els.btnRemoveLock.classList.toggle('cn-hidden', !locked);
+    els.btnRelock.classList.toggle('cn-hidden', !locked);
     els.btnRecoveryToggle.classList.toggle('cn-hidden', !locked);
+    if (locked && note.lock.recoveryReset && !note.lock.recovery) {
+      els.lockStatusText.textContent += ` · ${t('recoveryResetNotice')}`;
+    }
     if (!locked) {
       els.noteRecoveryPanel.classList.add('cn-hidden');
     }
@@ -2067,33 +2343,54 @@
     }
   }
 
+  function lockErrorMessage(error, fallbackKey = 'invalidSecret') {
+    const code = error && (error.code || error.message);
+    const keys = {
+      PIN_INVALID: 'pinInvalid',
+      PASSWORD_SHORT: 'passwordShort',
+      RECOVERY_REQUIRED: 'recoveryRequired',
+      UNLOCK_REQUIRED: 'unlockFirst',
+      STALE_SESSION: 'staleSession',
+      RECOVERY_UNAVAILABLE: 'recoveryLegacy'
+    };
+    return t(keys[code] || fallbackKey);
+  }
+
   async function saveRecoveryQuestion() {
     const note = findNote();
     if (!note || !isProtected(note)) return;
     try {
-      await attachRecoveryToNote(note, els.recoveryQuestion.value, els.recoveryAnswer.value, lockSession);
-      const saved = await saveNotes(allNotes);
-      if (!saved) return;
-      renderRecoveryPanel();
+      const outcome = await patchNoteAtomic(note.id, async latest => {
+        const copy = { ...latest, lock: { ...latest.lock } };
+        await attachRecoveryToNote(copy, els.recoveryQuestion.value, els.recoveryAnswer.value, lockSession);
+        return copy;
+      });
+      if (!outcome.ok || !outcome.changed) return;
+      allNotes = outcome.notes;
+      renderLockState();
       showToast(t('recoverySaved'), 'success');
     } catch (error) {
-      showToast(error.message || t('recoveryFailed'), 'error');
+      showToast(lockErrorMessage(error, 'recoveryFailed'), 'error');
     }
   }
 
   async function clearRecoveryQuestion() {
     const note = findNote();
     if (!note || !isProtected(note)) return;
-    note.lock.recovery = null;
-    isDirty = true;
-    await saveCurrentNote(true);
-    renderRecoveryPanel();
+    const outcome = await patchNoteAtomic(note.id, latest => ({
+      ...latest,
+      lock: { ...latest.lock, recovery: null, recoveryReset: false }
+    }));
+    if (!outcome.ok || !outcome.changed) return;
+    allNotes = outcome.notes;
+    renderLockState();
     showToast(t('recoveryCleared'), 'success');
   }
 
   async function saveLockFromModal() {
     const note = findNote();
     if (!note) return;
+    const noteId = note.id;
     const type = els.lockType.value;
     const secret = els.lockSecret.value;
     const confirmSecret = els.lockConfirmSecret.value;
@@ -2105,50 +2402,93 @@
       showToast(t('passwordsMismatch'), 'error');
       return;
     }
+
+    flushPendingHistoryCapture();
+    const { content: plaintext, ...metadata } = getCurrentNoteValues();
+    const versionAtSave = dirtyVersion;
+    let outcome;
     try {
-      const values = getCurrentNoteValues();
-      note.title = values.title;
-      note.workspaceId = values.workspaceId;
-      note.category = values.category;
-      note.tags = values.tags;
-      note.color = values.color;
-      note.isPinned = values.isPinned;
-      note.isFavorite = values.isFavorite;
-      note.updatedAt = Date.now();
-      if (!isProtected(note) || !note.lock?.encrypted) {
-        note.content = values.content;
-      } else {
-        await persistUnlockedContent(note, values.content, lockSession);
-      }
-      await applyEncryptionToNote(note, type, secret, lockSession);
-      unlockedNotes.add(note.id);
-      const saved = await saveNotes(allNotes);
-      if (!saved) return;
-      isDirty = false;
-      closeLockModal();
-      renderLockState();
-      showToast(lockModalMode === 'change' ? t('lockChanged') : t('noteLocked'), 'success');
+      // The editor's current text is stored together with the new lock, on top of the LATEST stored note.
+      outcome = await patchNoteAtomic(noteId, async latest => {
+        const next = createNote({
+          ...latest,
+          ...metadata,
+          updatedAt: Date.now(),
+          lock: latest.lock ? { ...latest.lock } : latest.lock,
+          source: latest.source,
+          ignoredSuggestedTags: editorIgnored
+        }, workspaces);
+        if (isProtected(next) && next.lock.encrypted) await persistUnlockedContent(next, plaintext, lockSession);
+        else next.content = plaintext;
+        await applyEncryptionToNote(next, type, secret, lockSession);
+        return next;
+      });
     } catch (error) {
-      showToast(error.message || t('invalidSecret'), 'error');
+      showToast(lockErrorMessage(error), 'error');
+      return;
     }
+    if (!outcome.ok || !outcome.changed) return;
+
+    const saved = outcome.result;
+    allNotes = outcome.notes;
+    editorBase = { updatedAt: saved.updatedAt, content: saved.content, title: saved.title };
+    freshNotes.delete(noteId);
+    unlockedNotes.add(noteId);
+    if (dirtyVersion === versionAtSave) {
+      isDirty = false;
+      els.autoSaveStatus.textContent = t('saved');
+    }
+    closeLockModal();
+    renderAllListState();
+    renderLockState();
+    showToast(lockModalMode === 'change' ? t('lockChanged') : t('noteLocked'), 'success');
+    if (saved.lock.recoveryReset && !saved.lock.recovery) showToast(t('recoveryResetNotice'), 'info');
   }
 
   async function removeCurrentLock() {
     const note = findNote();
     if (!note || !isProtected(note)) return;
     if (!confirm(t('confirmRemoveLock'))) return;
-    if (note.lock?.encrypted && !lockSession.has(note.id)) {
+    if (note.lock?.encrypted && !lockSession.getDek(note.id)) {
       showToast(t('unlockFirst'), 'warning');
       return;
     }
-    note.content = getNoteDisplayContent(note, lockSession);
-    note.lock = { enabled: false, type: null, salt: '', hash: '', encrypted: false };
-    unlockedNotes.delete(note.id);
-    lockSession.delete(note.id);
-    const saved = await saveNotes(allNotes);
-    if (!saved) return;
-    isDirty = false;
-    fillEditor(note);
+
+    const noteId = note.id;
+    flushPendingHistoryCapture();
+    // The editor's CURRENT text is kept (unsaved edits used to be thrown away here).
+    const { content: plaintext, ...metadata } = getCurrentNoteValues();
+    const versionAtSave = dirtyVersion;
+    let outcome;
+    try {
+      outcome = await patchNoteAtomic(noteId, async latest => {
+        if (latest.lock && latest.lock.encrypted) {
+          const { dropped } = await syncLockSession(lockSession, [latest]);
+          if (dropped.includes(noteId) || !lockSession.getDek(noteId)) throw lockError('STALE_SESSION', 'STALE_SESSION');
+        }
+        return createNote({
+          ...latest,
+          ...metadata,
+          content: plaintext,
+          updatedAt: Date.now(),
+          lock: { enabled: false, type: null, salt: '', hash: '', encrypted: false },
+          source: latest.source,
+          ignoredSuggestedTags: editorIgnored
+        }, workspaces);
+      });
+    } catch (error) {
+      showToast(lockErrorMessage(error, 'unlockFirst'), 'error');
+      return;
+    }
+    if (!outcome.ok || !outcome.changed) return;
+
+    allNotes = outcome.notes;
+    unlockedNotes.delete(noteId);
+    lockSession.delete(noteId);
+    const saved = outcome.result;
+    editorBase = { updatedAt: saved.updatedAt, content: saved.content, title: saved.title };
+    if (dirtyVersion === versionAtSave) isDirty = false;
+    renderAllListState();
     renderLockState();
     showToast(t('lockRemoved'), 'success');
   }
@@ -2156,10 +2496,14 @@
   async function relockCurrentNoteSession() {
     const note = findNote();
     if (!note || !isProtected(note)) return;
-    unlockedNotes.delete(note.id);
-    lockSession.delete(note.id);
-    showToast(t('noteRelocked'), 'info');
-    await showView('list');
+    const noteId = note.id;
+    await guardedNavigate(async () => {
+      unlockedNotes.delete(noteId);
+      lockSession.delete(noteId);
+      currentNoteId = null;
+      await showView('list');
+      showToast(t('sessionRelocked'), 'info');
+    });
   }
 
   function openUnlockModal(note, callback = null) {
@@ -2192,6 +2536,24 @@
     els.unlockModal.classList.add('cn-hidden');
   }
 
+  function handleUnlockFailure(error, invalidKey) {
+    const code = error && (error.code || error.message);
+    if (code === 'LOCKED_OUT' || code === 'INVALID_SECRET') {
+      const wait = remainingLockoutSeconds(unlockTargetNoteId);
+      return showToast(wait ? t('tooManyAttempts').replace('{n}', wait) : t(invalidKey), 'error');
+    }
+    if (code === 'RECOVERY_UNAVAILABLE') return showToast(t('recoveryLegacy'), 'warning');
+    return showToast(t('unlockError'), 'error');
+  }
+
+  async function finishUnlock(note, messageKey) {
+    unlockedNotes.add(note.id);
+    const callback = unlockSuccessCallback;
+    closeUnlockModal();
+    showToast(t(messageKey), 'success');
+    if (callback) await callback();
+  }
+
   async function handleRecoveryUnlock() {
     const note = findNote(unlockTargetNoteId);
     if (!note) return closeUnlockModal();
@@ -2210,22 +2572,10 @@
         return showToast(t('tooManyAttempts').replace('{n}', remainingLockoutSeconds(note.id)), 'error');
       }
       await unlockNoteSessionByRecovery(note, els.unlockRecoveryAnswer.value, lockSession);
-      if (note.lock && note.lock.encrypted) {
-        const ok = await saveNotes(allNotes);
-        if (!ok) return;
-      }
     } catch (error) {
-      if (error.message === 'LOCKED_OUT' || error.message === 'INVALID_SECRET') {
-        const wait = remainingLockoutSeconds(note.id);
-        return showToast(wait ? t('tooManyAttempts').replace('{n}', wait) : t('recoveryFailed'), 'error');
-      }
-      return showToast(t('unlockError'), 'error');
+      return handleUnlockFailure(error, 'recoveryFailed');
     }
-    unlockedNotes.add(note.id);
-    const callback = unlockSuccessCallback;
-    closeUnlockModal();
-    showToast(t('recoverySuccess'), 'success');
-    if (callback) await callback();
+    await finishUnlock(note, 'recoverySuccess');
   }
 
   async function confirmUnlock() {
@@ -2238,35 +2588,17 @@
       }
       if (!els.unlockRecoveryPanel.classList.contains('cn-hidden') && els.unlockRecoveryAnswer.value.trim()) {
         await unlockNoteSessionByRecovery(note, els.unlockRecoveryAnswer.value, lockSession);
-        if (note.lock && note.lock.encrypted) {
-          const ok = await saveNotes(allNotes);
-          if (!ok) return;
-        }
-        unlockedNotes.add(note.id);
-        const recoveryCallback = unlockSuccessCallback;
-        closeUnlockModal();
-        showToast(t('recoverySuccess'), 'success');
-        if (recoveryCallback) await recoveryCallback();
+        await finishUnlock(note, 'recoverySuccess');
         return;
       }
 
       await unlockNoteSession(note, els.unlockSecret.value, lockSession);
-      if (note.lock && note.lock.encrypted) {
-        const ok = await saveNotes(allNotes);
-        if (!ok) return;
-      }
+      // Old locks are upgraded to the v2 scheme on unlock; only that upgrade is written (never the whole list).
+      await commitLockUpgrade(note, lockSession);
     } catch (error) {
-      if (error.message === 'LOCKED_OUT' || error.message === 'INVALID_SECRET') {
-        const wait = remainingLockoutSeconds(note.id);
-        return showToast(wait ? t('tooManyAttempts').replace('{n}', wait) : t('invalidSecret'), 'error');
-      }
-      return showToast(t('unlockError'), 'error');
+      return handleUnlockFailure(error, 'invalidSecret');
     }
-    unlockedNotes.add(note.id);
-    const callback = unlockSuccessCallback;
-    closeUnlockModal();
-    showToast(t('noteUnlocked'), 'success');
-    if (callback) await callback();
+    await finishUnlock(note, 'noteUnlocked');
   }
 
   function togglePasswordField(input) {
@@ -2288,21 +2620,16 @@
 
   async function saveSettingsFromUI() {
     const selectedDefaultColor = document.querySelector('#setting-default-color .cn-color-option.selected')?.dataset.color || 'blue';
-    settings = {
-      ...settings,
+    await patchSettings({
       darkMode: els.settingDarkMode.checked,
       theme: els.settingTheme.value,
       fontSize: parseInt(els.settingFontSize.value, 10),
       animations: els.settingAnimations.checked,
       autoSave: els.settingAutoSave.checked,
       defaultColor: selectedDefaultColor,
-      sidebarCollapsed: els.sidebar.classList.contains('collapsed'),
-      currentWorkspaceId: currentScope === 'all' ? (settings.currentWorkspaceId || DEFAULT_WORKSPACE_ID) : currentScope,
-      fullViewMode: listMode,
-      popupViewMode: settings.popupViewMode || 'normal',
       language: els.settingLanguage.value
-    };
-    await saveSettings(settings);
+    });
+    settings = await getSettings();
     await applyTheme(settings);
     applyLocale();
     refreshVersionStatus();
@@ -2339,6 +2666,10 @@
       [STORAGE_KEYS.SETTINGS]: DEFAULT_SETTINGS,
       [STORAGE_KEYS.LAST_QUICK_SAVE]: null
     });
+    await chrome.storage.local.remove([STORAGE_KEYS.POPUP_DRAFT, STORAGE_KEYS.UNLOCK_GUARD, STORAGE_KEYS.LAST_NOTIFIED_VERSION]);
+    lockSession.clear();
+    freshNotes.clear();
+    await loadUnlockGuard();
     allNotes = [];
     categories = [...DEFAULT_CATEGORIES];
     workspaces = DEFAULT_WORKSPACES.map(createWorkspace);
@@ -2348,7 +2679,7 @@
     currentCategoryFilter = null;
     currentTagFilter = null;
     currentNoteId = null;
-    isDirty = false;
+    discardEditorChanges();
     unlockedNotes.clear();
     clearEditorHistory();
     listMode = 'overview';
@@ -2362,7 +2693,7 @@
   async function setListMode(mode) {
     listMode = 'overview';
     settings.fullViewMode = 'overview';
-    await saveSettings({ ...settings, fullViewMode: 'overview' });
+    await patchSettings({ fullViewMode: 'overview' });
     applyListModeUI();
     renderNotesList();
   }
@@ -2415,15 +2746,17 @@
     if (!confirmed) return;
 
     workspaces = workspaces.filter(item => item.id !== workspaceId);
-    allNotes = allNotes.map(note => note.workspaceId === workspaceId ? { ...note, workspaceId: fallback.id, updatedAt: Date.now() } : note);
-    if (settings.currentWorkspaceId === workspaceId) settings.currentWorkspaceId = fallback.id;
+    const mapped = await mapNotesAtomic(note => (
+      note.workspaceId === workspaceId ? { ...note, workspaceId: fallback.id, updatedAt: Date.now() } : note
+    ));
+    if (mapped.ok && mapped.notes) allNotes = mapped.notes;
     if (currentScope === workspaceId) currentScope = 'all';
 
-    await Promise.all([
-      saveWorkspaces(workspaces),
-      saveNotes(allNotes),
-      saveSettings({ ...settings })
-    ]);
+    await saveWorkspaces(workspaces);
+    if (settings.currentWorkspaceId === workspaceId) {
+      settings.currentWorkspaceId = fallback.id;
+      await patchSettings({ currentWorkspaceId: fallback.id });
+    }
     renderAllListState();
     showToast(t('workspaceDeleted'), 'success');
   }
@@ -2449,9 +2782,10 @@
     if (editingCategory) {
       const index = categories.indexOf(editingCategory);
       if (index !== -1) categories[index] = name;
-      allNotes.forEach(note => { if (note.category === editingCategory) note.category = name; });
-      await saveNotes(allNotes);
-      if (currentCategoryFilter === editingCategory) currentCategoryFilter = name;
+      const previous = editingCategory;
+      const mapped = await mapNotesAtomic(note => (note.category === previous ? { ...note, category: name } : note));
+      if (mapped.ok && mapped.notes) allNotes = mapped.notes;
+      if (currentCategoryFilter === previous) currentCategoryFilter = name;
       showToast(t('categoryUpdated'), 'success');
     } else {
       categories.push(name);

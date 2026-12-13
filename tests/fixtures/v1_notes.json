@@ -1,0 +1,51 @@
+{
+  "_about": "Notes locked by ClipNote 1.3.3 (generated with the original code). legacy_lock: unencrypted lock, password \"pw\", recovery answer \"ans\". encrypted_note: password \"oldpass\", recovery answer \"ans\".",
+  "legacy_lock": {
+    "enabled": true,
+    "type": "password",
+    "salt": "BqqnlbUJ1TRqkAEjAOvTog==",
+    "hash": "kv7fMp2ioSiEwivzbuQ0oAKv/Vua94ZSTJcW/jaCjUM=",
+    "recovery": {
+      "question": "q?",
+      "salt": "sv3VmLvSThgc0K+HkcH+tw==",
+      "hash": "kRxxPofiq6RWDDDMtyPtTMr+frw4J7XP0um4pI1+A9w="
+    }
+  },
+  "encrypted_note": {
+    "id": "e1",
+    "title": "Old enc",
+    "content": "hV5Hw8pwwiA6a5wIwehcVMtMD0J2+xGvRHajpcTeIC7doAKX",
+    "tags": [],
+    "category": "",
+    "color": "blue",
+    "isFavorite": false,
+    "isPinned": false,
+    "createdAt": 1797156769359,
+    "updatedAt": 1797156769359,
+    "workspaceId": "ws_default",
+    "source": {
+      "type": "manual",
+      "pageTitle": "",
+      "pageUrl": "",
+      "capturedAt": 1797156769359
+    },
+    "lock": {
+      "enabled": true,
+      "type": "password",
+      "salt": "wLI4JR8rWnkdOpBuuJe9Ig==",
+      "hash": "yQWeafDmlkBlXKk7tqhvQe5wYcWEiJipFXQCl6HPsTU=",
+      "recovery": {
+        "question": "q?",
+        "salt": "tnG1gpaxW+TjJwKYgUNORA==",
+        "hash": "54B4BhjYpuXQ4jjC+RJITjwu8yF80V1VTa43qYitwfM=",
+        "wrappedKey": "A0YW/LX+PghsfzLwq/fQSPAsgbWC36eaC99iN257+KGFGSmZ2V++20eoTTvRLy5m",
+        "wrapIv": "PfwsQc2k4+anbJIF"
+      },
+      "encrypted": true,
+      "contentIv": "WV3JhnaS1Arfe2Wc",
+      "wrappedKey": "IOBqdfjbI4m1noEBhIb7KO2hVmoxuRrhXeUy/grz6AonSDrwBBTI4cYUrxhYQkUe",
+      "wrapIv": "+fVXrjudoGAQgF9d"
+    },
+    "ignoredSuggestedTags": []
+  }
+}

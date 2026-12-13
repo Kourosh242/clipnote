@@ -98,7 +98,7 @@
         <div id="list-empty" class="cn-empty cn-hidden">
           <div class="cn-empty-icon">📝</div>
           <p id="list-empty-title">No notes found</p>
-          <p id="list-empty-subtitle" class="cn-text-sm">Press Ctrl+N to create a new note</p>
+          <p id="list-empty-subtitle" class="cn-text-sm">Press Alt+N to create a new note</p>
         </div>
       </div>
 
@@ -194,6 +194,7 @@
               <div class="cn-inline-actions cn-wrap-actions">
                 <button id="btn-lock-note" class="cn-btn cn-btn-primary cn-btn-sm" type="button">🔒 <span id="lock-btn-label">Lock</span></button>
                 <button id="btn-change-lock" class="cn-btn cn-btn-ghost cn-btn-sm" type="button"><span id="change-lock-label">Change Password / PIN</span></button>
+                <button id="btn-relock" class="cn-btn cn-btn-ghost cn-btn-sm cn-hidden" type="button">🔒 <span id="relock-label">Re-Lock Session</span></button>
                 <button id="btn-remove-lock" class="cn-btn cn-btn-ghost cn-btn-sm" type="button"><span id="remove-lock-label">Remove Lock</span></button>
                 <button id="btn-recovery-toggle" class="cn-btn cn-btn-ghost cn-btn-sm" type="button"><span id="recovery-toggle-label">Set Recovery Question</span></button>
               </div>
@@ -254,7 +255,7 @@
               <p id="version-status-label" class="cn-version-status-label">Version Status</p>
               <p id="version-status-text" class="cn-version-status-text"><strong>You are up to date.</strong></p>
             </div>
-            <span id="version-status-value" class="cn-version-status-value">v1.3.3</span>
+            <span id="version-status-value" class="cn-version-status-value">v2.0.0</span>
           </div>
         </section>
 
@@ -348,12 +349,10 @@
           <div class="cn-settings-card cn-card">
             <div class="cn-card-body">
               <h3 class="cn-settings-title" id="about-title">About</h3>
-              <p><strong>ClipNote</strong> <span id="about-version">v1.3.3</span></p>
+              <p><strong>ClipNote</strong> <span id="about-version">v2.0.0</span></p>
               <p class="cn-text-sm cn-text-muted">
                 <span id="about-created-prefix">Created by </span>
                 <a id="about-kourosh-link" href="https://github.com/Kourosh242" target="_blank" rel="noopener noreferrer">Kourosh</a>
-                <span id="about-authors-and"> &amp; </span>
-                <a id="about-mehdi-link" href="https://github.com/MR-SHARIFI-Dev" target="_blank" rel="noopener noreferrer">Mehdi</a>
               </p>
               <p class="cn-text-sm cn-text-muted" id="about-desc">A fast, secure, and professional local notebook for Chrome.</p>
               <p class="cn-text-sm cn-text-muted"><span id="total-notes-label">Total Notes</span>: <span id="settings-note-count">0</span></p>
@@ -396,6 +395,19 @@
       <div class="cn-modal-actions">
         <button id="btn-cancel-delete" class="cn-btn cn-btn-ghost" type="button">Cancel</button>
         <button id="btn-confirm-delete" class="cn-btn cn-btn-danger" type="button">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="unsaved-modal" class="cn-modal cn-hidden" role="dialog" aria-modal="true" aria-labelledby="unsaved-modal-title">
+    <div class="cn-modal-backdrop"></div>
+    <div class="cn-modal-content cn-modal-small">
+      <h3 id="unsaved-modal-title">Unsaved changes</h3>
+      <p class="cn-text-sm cn-text-secondary" id="unsaved-modal-text">This note has changes that are not saved yet.</p>
+      <div class="cn-modal-actions">
+        <button id="btn-unsaved-cancel" class="cn-btn cn-btn-ghost" type="button">Cancel</button>
+        <button id="btn-unsaved-discard" class="cn-btn cn-btn-danger" type="button">Discard</button>
+        <button id="btn-unsaved-save" class="cn-btn cn-btn-primary" type="button">Save</button>
       </div>
     </div>
   </div>

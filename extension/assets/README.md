@@ -1,6 +1,6 @@
 # ClipNote local assets
 
-These assets are bundled with ClipNote 1.3.3 so the extension works offline, including its Persian interface.
+These assets are bundled with ClipNote 2.0.0 so the extension works offline, including its Persian interface.
 
 ## Included fonts
 

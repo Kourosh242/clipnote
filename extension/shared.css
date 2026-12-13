@@ -60,6 +60,8 @@
   --cn-font-family: 'Vazirmatn', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
   --cn-font-family-fa: 'Vazirmatn', Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
   --cn-mono: 'Vazirmatn', 'SF Mono', 'Monaco', 'Inconsolata', 'Fira Code', monospace;
+  /* Code is shown in a real fixed-width font; Vazirmatn is only a last-resort fallback for Persian glyphs. */
+  --cn-code-font: ui-monospace, 'SF Mono', 'Cascadia Mono', Consolas, 'Liberation Mono', Menlo, Monaco, 'Courier New', monospace, 'Vazirmatn';
 }
 
 /* Blue Theme */
@@ -114,6 +116,28 @@
   --cn-primary-light: #1e3a8a;
   --cn-shadow: 0 1px 3px rgba(0, 0, 0, 0.3), 0 1px 2px rgba(0, 0, 0, 0.2);
   --cn-shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3), 0 2px 4px -2px rgba(0, 0, 0, 0.2);
+}
+
+/* The accent colour chosen in Settings also applies in dark mode (it used to be ignored there). */
+[data-dark="true"][data-theme="green"] {
+  --cn-primary: #22c55e;
+  --cn-primary-rgb: 34, 197, 94;
+  --cn-primary-hover: #16a34a;
+  --cn-primary-light: #14532d;
+}
+
+[data-dark="true"][data-theme="purple"] {
+  --cn-primary: #a855f7;
+  --cn-primary-rgb: 168, 85, 247;
+  --cn-primary-hover: #9333ea;
+  --cn-primary-light: #3b0764;
+}
+
+[data-dark="true"][data-theme="orange"] {
+  --cn-primary: #f97316;
+  --cn-primary-rgb: 249, 115, 22;
+  --cn-primary-hover: #ea580c;
+  --cn-primary-light: #7c2d12;
 }
 
 [data-theme="dark-pro"],
@@ -1021,7 +1045,7 @@ html[data-lang="fa"] #cn-toast-container {
   background: var(--cn-surface-2);
   padding: 2px 6px;
   border-radius: 4px;
-  font-family: var(--cn-mono);
+  font-family: var(--cn-code-font);
   font-size: 0.9em;
   color: var(--cn-primary);
 }
@@ -1069,7 +1093,7 @@ html[data-lang="fa"] #cn-toast-container {
   margin: 0;
   padding: 12px;
   overflow-x: auto;
-  font-family: var(--cn-mono);
+  font-family: var(--cn-code-font);
   font-size: 0.9em;
   line-height: 1.5;
 }

@@ -1,76 +1,92 @@
-# ClipNote 1.3.3
+# ClipNote 2.0.0
 
-> **ویکی فارسی و راهنمای کامل:** [kourosh242.github.io/clipnote](https://kourosh242.github.io/clipnote/)
->
-> **English documentation:** [Open the documentation](https://kourosh242.github.io/clipnote/#en)
+A fast, private notebook for Chrome. Capture text from any page, organise it with workspaces, categories and tags, write in Markdown, and lock sensitive notes with real encryption. Everything stays on your computer.
 
-## فارسی
+**Languages:** English · فارسی ([README.fa.md](README.fa.md)) — the interface itself ships in both, with the Vazirmatn font bundled for offline use.
 
-ClipNote یک افزونهٔ مرورگر سریع، آفلاین و حریم‌خصوصی‌محور برای تبدیل کلیپ‌بورد و متن‌های انتخاب‌شده به یک دفترچهٔ یادداشت قابل جست‌وجو است. نسخهٔ حاضر **1.3.3** است و از Manifest V3 استفاده می‌کند.
+## Features
 
-### قابلیت‌ها
+- **Quick capture popup** – write a note in one click; an unsaved draft survives the popup closing.
+- **Right-click "Save to ClipNote"** – saves the selected text with its source page. Line breaks are preserved (code, lists).
+- **Manager page** – full editor with split Markdown preview, undo/redo, auto-save, pin/favourite, colours, search and filters.
+- **Workspaces, categories, tags** – plus smart tag suggestions you can accept or ignore.
+- **Locked notes** – PIN or password, AES-256-GCM encryption, optional recovery question (see [SECURITY.md](SECURITY.md)).
+- **Backup** – export/import JSON, export TXT.
+- **Update notice** – checks the public GitHub releases of this project every few hours.
+- **Themes** – four accents, light and dark, adjustable font size.
 
-- ثبت سریع متن از Popup، کلیپ‌بورد و منوی راست‌کلیک مرورگر
-- جست‌وجو در عنوان، متن، برچسب و دسته‌بندی؛ مرتب‌سازی و نمای زمانی
-- Workspace، دسته‌بندی، برچسب‌های هوشمند، رنگ، سنجاق و علاقه‌مندی
-- ویرایش Markdown با پیش‌نمایش و بلوک کد قابل کپی
-- قفل‌کردن یادداشت با Password/PIN و پرسش بازیابی
-- خروجی/ورودی JSON و خروجی متنی برای پشتیبان‌گیری
-- تم روشن/تیره، تم‌های رنگی و رابط فارسی (RTL)؛ فارسی همیشه زبان اول مستندات است
-- بررسی نسخه‌های جدید GitHub و اعلان انتشار (سازگار با زبان رابط)
-- ذخیره‌سازی محلی؛ بدون سرور و بدون ارسال محتوای یادداشت‌ها
+## Install (developer / unpacked)
 
-### نصب از سورس
+1. Download or clone this repository.
+2. Open `chrome://extensions`, enable **Developer mode**.
+3. Click **Load unpacked** and choose the **`extension/`** folder (the one containing `manifest.json`).
 
-1. این مخزن را دریافت کنید یا فایل [ClipNote-v1.3.3.zip](https://github.com/Kourosh242/clipnote/releases/tag/1.3.3) را از صفحهٔ Release دانلود کنید.
-2. در Chrome/Edge به `chrome://extensions` بروید و **Developer mode** را روشن کنید.
-3. روی **Load unpacked** بزنید و پوشهٔ `clipnote-v1.3.3` را انتخاب کنید.
-4. برای کار با نسخهٔ منتشرشده، از صفحهٔ Release فایل ZIP را نصب کنید.
+To build the installable `.zip` (for sideloading or the Chrome Web Store) run `python scripts/package_extension.py`; it writes `dist/clipnote-<version>.zip` containing only the contents of `extension/`.
 
-### حریم خصوصی و پشتیبان‌گیری
+Requires a Chromium browser with Manifest V3 support (Chrome 88+; developed and tested against Chromium 158).
 
-داده‌ها در `chrome.storage.local` می‌مانند. قبل از حذف افزونه یا جابه‌جایی مرورگر از **Export JSON** خروجی بگیرید و با **Import JSON** برگردانید. محتوای قفل‌شده نیز بخشی از دادهٔ خروجی است؛ فایل پشتیبان را امن نگه دارید.
+## Keyboard shortcuts
 
-### توسعه و گزارش مشکل
+| Shortcut | Where | Action |
+| --- | --- | --- |
+| `Alt+Shift+N` | browser | Open the ClipNote popup (change it at `chrome://extensions/shortcuts`) |
+| `Alt+N` | popup / manager | New note (`Ctrl/Cmd+N` is reserved by the browser) |
+| `Ctrl/Cmd+S` | editor | Save |
+| `Ctrl/Cmd+F` | list | Focus search |
+| `Ctrl/Cmd+Z` / `Ctrl/Cmd+Shift+Z` or `Ctrl/Cmd+Y` | editor | Undo / redo |
+| `Esc` | everywhere | Close the top-most dialog; leaving an editor with unsaved changes asks first |
 
-افزونه بدون build step اجرا می‌شود. تغییرات را در `clipnote-v1.3.3/` انجام دهید و آن پوشه را به‌صورت unpacked بارگذاری کنید. لطفاً برای گزارش باگ، نسخهٔ مرورگر، مراحل بازتولید و لاگ کنسول را در [Issues](https://github.com/Kourosh242/clipnote/issues) بنویسید.
+Shortcuts work with non-Latin keyboard layouts (for example Persian): the physical key is used when the layout does not produce a Latin letter.
 
-[تغییرات نسخهٔ 1.3.3](https://github.com/Kourosh242/clipnote/releases/tag/1.3.3) · [راهنمای کامل](https://kourosh242.github.io/clipnote/)
+## Permissions – and why
 
----
+| Permission | Used for |
+| --- | --- |
+| `storage` | Your notes and settings (local only) |
+| `contextMenus` | The right-click "Save to ClipNote" item |
+| `activeTab`, `scripting` | Reading the selected text **with its line breaks** after you click the menu item. Granted only for that click, on that tab; never runs in the background. |
+| `clipboardWrite`, `clipboardRead` | Copy buttons and the Paste button (only on your click) |
+| `notifications` | "Saved" and "update available" notices |
+| `alarms` | A check for a new release every 6 hours |
+| host `https://api.github.com/` | Reading the latest public release of ClipNote. No notes or personal data are ever sent. |
 
-## English
+ClipNote has no accounts, no analytics and no remote code.
 
-ClipNote is a fast, offline-first, privacy-focused browser extension that turns clipboard content and selected text into a searchable notebook. This release is **1.3.3** and uses Manifest V3.
+## Markdown notes
 
-### Highlights
+Headings, bold/italic/strike, links, lists (including numbered lists that keep their start number), quotes, tables, inline code and fenced code blocks (` ```c++ `, ` ```c# `, ` ```js ` …). Code is shown in a fixed-width font and copied exactly as written. Bare `https://` addresses become links.
+Images: `data:image/...;base64` images are shown; remote images are **not loaded** (privacy and extension CSP) and appear as a link instead.
+A line that starts with `# ` is a heading and is rendered as one; every other `#` (for example `C#`, `#tag`, `#!/bin/bash`) is shown as typed.
 
-- Quick capture from the popup, clipboard, and the browser context menu
-- Search title, content, tags, and categories with sorting and timeline views
-- Workspaces, categories, smart tags, colors, pinning, and favorites
-- Markdown editing with preview and copyable code blocks
-- Per-note password/PIN protection with recovery questions
-- JSON backup/restore and plain-text export
-- Light/dark and color themes, with a complete Persian RTL interface
-- GitHub release update checks and notifications, following the UI language
-- Local storage only: note content is never sent to a server
+## Upgrading from 1.x
 
-### Install from source
+- Your notes, tags, categories and workspaces are kept automatically.
+- Locked notes are upgraded the first time you unlock them (see [SECURITY.md](SECURITY.md)). A recovery question created before 2.0.0 is removed during that upgrade – set it again afterwards.
+- Old backup files made by 1.x still contain the old, weaker lock data: delete them once you have a fresh export.
+- The popup shortcut changed from `Ctrl+Shift+N` (which clashed with Chrome's Incognito window) to `Alt+Shift+N`. A shortcut you already assigned yourself is kept.
 
-Download [ClipNote-v1.3.3.zip](https://github.com/Kourosh242/clipnote/releases/tag/1.3.3), or clone this repository. Open `chrome://extensions` (or `edge://extensions`), enable **Developer mode**, choose **Load unpacked**, and select `clipnote-v1.3.3`.
+## Project layout
 
-See the [full documentation site](https://kourosh242.github.io/clipnote/) for permissions, backup, troubleshooting, and contributor guidance.
+```
+extension/              the Chrome extension – this is the folder you load in Chrome
+  manifest.json           MV3 manifest
+  background.js           service worker: right-click save, update alarm, notifications
+  shared.js               storage, notes model, encryption, Markdown, update check
+  popup.html/js/css       quick-capture popup
+  options.html/js/css     full manager and settings
+  shared.css              shared design tokens and components
+  assets/  icons/         bundled fonts and icons
+tests/                  automated regression suite (see tests/README.md)
+scripts/                package_extension.py – builds dist/clipnote-<version>.zip
+.github/workflows/      CI that runs the suite
+AGENT_PROMPT.md         review/approval prompt for an automated reviewer
+CHANGELOG.md  SECURITY.md  README.fa.md
+```
 
-### What's new in 1.3.3
+## Development & tests
 
-- Fixed: encrypted/locked notes no longer lose their encryption metadata (`contentIv`, `wrappedKey`, `wrapIv`) and recovery key-wrap data during normalization and migration, which could have made previously locked notes unreadable.
-- Fixed: update notifications now follow the interface language (Persian/English).
-- Fixed: the popup editor now warns before discarding unsaved changes.
-- Fixed: a missing English "Save" label in the popup.
-- Fixed: the shared module now syncs its locale with the popup (toasts and localized messages).
-- Fixed: removed an invalid callback on `chrome.alarms.create` and a stray duplicate `</html>` tag in the options page.
-- Improved: the update check also runs at browser startup, in addition to the periodic alarm.
+See [tests/README.md](tests/README.md). The suite (about 100 checks) runs the real extension files in Chromium with a small `chrome.*` simulation.
 
-### License
+## Author
 
-See the repository for the project license and release history. Contributions and bug reports are welcome via [GitHub Issues](https://github.com/Kourosh242/clipnote/issues).
+Created by [Kourosh](https://github.com/Kourosh242).
