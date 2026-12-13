@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ClipNote 2.0.0 | ویکی</title>
+<style>
+@font-face{font-family:v;src:url('assets/Vazirmatn-Regular.woff2') format('woff2');font-weight:400;font-style:normal;font-display:swap}
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7fb;color:#172033;font:16px/1.9 v,system-ui,sans-serif}
+header{background:linear-gradient(135deg,#1d4ed8,#7c3aed);color:#fff;padding:52px max(24px,calc((100% - 1050px)/2))}
+main{max-width:1050px;margin:28px auto;padding:0 24px}
+nav{display:flex;gap:10px;flex-wrap:wrap;margin:18px 0}
+nav a,.btn{background:#fff;color:#1d4ed8;padding:7px 14px;border-radius:9px;text-decoration:none;box-shadow:0 2px 9px #dce2ef}
+section{background:#fff;border:1px solid #e5eaf2;border-radius:16px;padding:24px;margin:20px 0;box-shadow:0 5px 18px #dfe5ef}
+h1{font-size:2.4rem;margin:0}
+h2{color:#1d4ed8}
+h3{color:#7c3aed}
+code{background:#eef2ff;padding:2px 6px;border-radius:5px;direction:ltr;display:inline-block}
+li{margin:5px 0}
+.badge{background:#eef2ff;color:#1d4ed8;border-radius:999px;padding:2px 10px;font-size:.8rem}
+.en{direction:ltr;text-align:left;border-top:4px solid #7c3aed}
+small{opacity:.85}
+@media(max-width:600px){h1{font-size:1.8rem}}
+</style>
+</head>
+<body>
+<header>
+<h1>ClipNote 2.0.0</h1>
+<p>ویکی رسمی، راهنمای نصب و مستندات توسعه</p>
+<small>نسخهٔ مستندشده: 2.0.0 · Manifest V3 · آفلاین و محلی</small>
+<nav>
+<a href="#fa">راهنمای فارسی</a>
+<a href="#en">English guide</a>
+<a href="#changes">نسخه 2.0.0</a>
+<a href="https://github.com/Kourosh242/clipnote/releases">دریافت Release</a>
+</nav>
+</header>
+<main>
+<section id="fa">
+<h2>شروع سریع</h2>
+<ol>
+<li>مخزن را دانلود یا clone کنید (یا ZIP انتشار را از <a href="https://github.com/Kourosh242/clipnote/releases">صفحهٔ Release</a> بگیرید).</li>
+<li>در Chrome/Edge، <code>chrome://extensions</code> را باز و Developer mode را فعال کنید.</li>
+<li>روی Load unpacked بزنید و پوشهٔ <code>extension/</code> (همان پوشه‌ای که <code>manifest.json</code> در آن است) را انتخاب کنید.</li>
+</ol>
+<p>برای ساخت فایل ZIP قابل نصب، دستور <code>python scripts/package_extension.py</code> را اجرا کنید؛ خروجی <code>dist/clipnote-&lt;version&gt;.zip</code> فقط شامل محتوای <code>extension/</code> است. به مرورگری مبتنی بر Chromium با پشتیبانی از Manifest V3 نیاز است (Chrome 88 به بعد).</p>
+<h2>قابلیت‌ها</h2>
+<ul>
+<li>ذخیرهٔ سریع از Popup، کلیپ‌بورد و منوی راست‌کلیک؛ همراه با عنوان صفحه و URL منبع و <b>حفظ خط‌های جدید</b> در متن انتخاب‌شده.</li>
+<li>پیش‌نویس ذخیره‌نشدهٔ پاپ‌آپ بعد از بسته شدن پنجره از بین نمی‌رود و هنگام باز شدن دوباره برمی‌گردد.</li>
+<li>صفحهٔ مدیریت با پیش‌نمایش Markdown دوطرفه، بازگرداندن/تکرار، ذخیرهٔ خودکار، سنجاق و علاقه‌مندی، رنگ، جست‌وجو و فیلتر.</li>
+<li>جست‌وجو، فیلتر، مرتب‌سازی، Timeline، Workspace، دسته‌بندی و برچسب به‌همراه پیشنهاد هوشمند برچسب.</li>
+<li>قفل یادداشت با رمز/PIN و سؤال بازیابی؛ <b>قالب قفل v2</b> با جداسازی راستی‌آزمایی از کلید، PBKDF2 با ۶۰۰هزار تکرار برای رمز و ۱میلیون برای PIN، و ارتقای خودکار قفل‌های قدیمی در نخستین باز کردن.</li>
+<li>نوشتن‌های اتمیک یادداشت‌ها (تغییرات پنجره‌های دیگر بازنویسی نمی‌شود)، کپی تعارض و هشدار تغییرات ذخیره‌نشده در ویرایشگر.</li>
+<li>پشتیبان JSON/TXT، اعلان نسخهٔ جدید هر ۶ ساعت (تنها خواندن <code>api.github.com</code>)، چهار تم رنگی با حالت روشن/تیره و رابط کامل فارسی RTL با فونت وزیرمتن.</li>
+</ul>
+<h2>پشتیبان و حریم خصوصی</h2>
+<p>یادداشت‌ها در <code>chrome.storage.local</code> ذخیره می‌شوند و سرویس ابری ندارند. از Settings خروجی JSON بگیرید و فایل را امن نگه دارید. تنها دسترسی شبکه، خواندن انتشارهای عمومی همین پروژه برای بررسی به‌روزرسانی است. جزئیات طراحی قفل و مهاجرت از نسخهٔ ۱ در <a href="https://github.com/Kourosh242/clipnote/blob/main/SECURITY.md">SECURITY.md</a> آمده است.</p>
+<h2>عیب‌یابی</h2>
+<ul>
+<li>اگر منوی راست‌کلیک نیست، افزونه را Reload کنید و یک صفحهٔ عادی باز کنید.</li>
+<li>اگر داده‌ای دیده نمی‌شود، Workspace انتخاب‌شده را بررسی یا Import JSON کنید.</li>
+<li>یادداشت قفل‌شدهٔ ساخته‌شده با نسخهٔ ۱ را یک بار با رمز خودش باز کنید تا به قفل v2 ارتقا یابد؛ سؤال بازیابیِ قدیمی در همان ارتقا حذف می‌شود و باید دوباره ثبت شود.</li>
+<li>برای گزارش، نسخهٔ مرورگر و مراحل بازتولید را در <a href="https://github.com/Kourosh242/clipnote/issues">Issues</a> بفرستید و رمز یا یادداشت واقعی پیوست نکنید.</li>
+</ul>
+</section>
+<section id="changes">
+<h2>نسخهٔ 2.0.0</h2>
+<span class="badge">Security</span>
+<span class="badge">Data safety</span>
+<span class="badge">47 fixes</span>
+<h3>فارسی</h3>
+<ul>
+<li>امنیت: قالب قفل v2 — مقدار ذخیره‌شده برای راستی‌آزمایی دیگر کلید رمزنگاری نیست؛ کلید داده به ازای هر یادداشت، جداسازی verifier و KEK با HMAC و PBKDF2 با ۶۰۰هزار تکرار برای رمز و ۱میلیون برای PIN.</li>
+<li>داده: همهٔ نوشتن‌های یادداشت اتمیک است (قفل بین‌پنجره‌ای و نوشتن روی آخرین دادهٔ ذخیره‌شده)؛ ذخیرهٔ خودکار دیگر تغییرات پنجرهٔ دیگر را بازنویسی نمی‌کند و رمز عوض‌شده در پنجرهٔ دیگر یادداشت را از دسترس خارج نمی‌کند.</li>
+<li>ویرایشگر: هشدار تغییرات ذخیره‌نشده، ذخیرهٔ ترتیبی با شمارندهٔ تغییرات، کپی تعارض، پیش‌نویس پایدار پاپ‌آپ و مدیریت یک‌جای Esc.</li>
+<li>Markdown بازنویسی‌شده (کد حاوی <code>$&amp;</code> یا <code>$'</code> دیگر خراب نمی‌شود)، بررسی خودکار نسخه با مهلت ۱۰ ثانیه‌ای و back-off و بدون پیش‌انتشار.</li>
+<li>میانبرهای مستقل از چیدمان کیبورد (<code>Alt+N</code> و <code>Alt+Shift+N</code>) و ذخیرهٔ راست‌کلیک با حفظ خط‌های جدید.</li>
+</ul>
+<h3 class="en" lang="en">English</h3>
+<ul class="en" lang="en">
+<li>Security: lock format v2 – the stored verifier is no longer the encryption key; per-note data key, HMAC-separated verifier/KEK, PBKDF2 600k (password) / 1M (PIN).</li>
+<li>Data safety: every note write is atomic across windows, so a stale copy can never overwrite newer notes.</li>
+<li>Editor: unsaved-changes dialog, serialised saves with a dirty counter, conflict copies, persistent popup drafts.</li>
+<li>Rewritten Markdown parser, update checker with a hard deadline and back-off and no pre-releases, layout-independent shortcuts, right-click save that keeps line breaks.</li>
+</ul>
+</section>
+<section id="en" class="en" lang="en">
+<h2>English guide</h2>
+<p><b>Install:</b> clone or download the repository, open <code>chrome://extensions</code>, enable Developer mode, select Load unpacked, and choose the <code>extension</code> folder – the one that contains <code>manifest.json</code>.</p>
+<p>To build the installable ZIP run <code>python scripts/package_extension.py</code>; it writes <code>dist/clipnote-&lt;version&gt;.zip</code> containing only the contents of <code>extension/</code>. Requires Chrome 88+ (Manifest V3).</p>
+<h2>What it includes</h2>
+<p>Quick capture with persistent drafts, context-menu saving that keeps line breaks, full-text search, workspaces, categories, smart tags, Markdown preview, encrypted note locks (format v2) with recovery, JSON/TXT backup, conflict copies, themes, RTL Persian UI, and GitHub release notifications.</p>
+<h2>Privacy</h2>
+<p>Notes stay in <code>chrome.storage.local</code>. No note content is uploaded. The only network access is <code>https://api.github.com/</code>, used to read the latest public release of ClipNote.</p>
+<h2>Developing</h2>
+<p>The extension is plain Manifest V3 with no build step. Load <code>extension/</code> as an unpacked extension, and run the regression suite with <code>python tests/run_all.py</code>.</p>
+<p><a href="https://github.com/Kourosh242/clipnote">Repository</a> · <a href="https://github.com/Kourosh242/clipnote/releases">Releases</a> · <a href="https://github.com/Kourosh242/clipnote/issues">Issues</a></p>
+</section>
+</main>
+</body>
+</html>

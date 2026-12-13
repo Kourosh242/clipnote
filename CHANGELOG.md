@@ -2,7 +2,7 @@
 
 ## 2.0.0
 
-A full audit of 1.3.3 found 47 defects; all of them are fixed in this release, together with five platform issues that needed hardening. Every fix has an automated check (98 checks in `tests/`).
+A full audit of 1.3.3 found 47 defects; all of them are fixed in this release, together with five platform issues that needed hardening. Every fix has an automated check (100 checks in `tests/`).
 
 ### Security
 - **Locked notes can no longer be opened from storage or a backup.** The stored lock verifier used to be the very key that protected the note. Lock format v2 separates the verifier from the key (see SECURITY.md). Existing locked notes upgrade when unlocked.
@@ -30,6 +30,7 @@ A full audit of 1.3.3 found 47 defects; all of them are fixed in this release, t
 - `Ctrl+Shift+Z` / `Ctrl+Y` redo; undo includes the last few keystrokes. Paste inserts at the caret.
 - A "Re-Lock" button locks an unlocked note again; deleting a tag in use removes it from its notes after confirmation; the quick-save banner stays dismissed.
 - Card previews keep every `#` (`C#`, `#123`, `#!/bin/bash`); a note containing only `#` is no longer shown as "Untitled".
+- A category or workspace name containing `$&` or `$'` is shown verbatim in confirmation dialogs (it used to be eaten by `String.replace`).
 
 ### Markdown
 - Code containing `$$`, `$&` or `$'` is no longer corrupted (display and Copy button).

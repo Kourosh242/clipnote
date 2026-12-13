@@ -28,7 +28,8 @@ A lock keeps casual readers, someone glancing at your screen, a copied profile f
 
 Lock format v1 (1.3.3 and earlier) stored a verifier that was *also* the key-encryption key, so anyone holding the stored data or an exported backup could decrypt locked notes without the password. 2.0.0 fixes this:
 
-- A v1 note is upgraded the first time you unlock it: it gets a new random data key and the v2 format. Short passwords that 1.x allowed are still accepted for this one-time upgrade.
+- A v1 note is upgraded the first time you unlock it **with its password or PIN**: it gets a new random data key and the v2 format. Short passwords that 1.x allowed are still accepted for this one-time upgrade.
+- Unlocking with an old **recovery answer** cannot do that upgrade – the answer does not give us your password. If the old recovery material can open the note it does, but the note stays in the old format until you unlock it once with its password; if it cannot, the unlock is refused with a notice instead of showing an empty note.
 - A v1 **recovery question is removed** during that upgrade (its stored material could not be made safe without the answer). The note shows a notice; set a new question.
 - Notes locked in 1.x that you have **not** unlocked yet stay in the old format until you do – unlock them once.
 - **Delete old backup files** created by 1.x and any copies of the old storage: they still contain the old key material for the content they held.
