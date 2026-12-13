@@ -1,92 +1,78 @@
-# ClipNote 2.0.0
+# ClipNote نسخهٔ ۲.۰.۰
 
-A fast, private notebook for Chrome. Capture text from any page, organise it with workspaces, categories and tags, write in Markdown, and lock sensitive notes with real encryption. Everything stays on your computer.
+یک دفترچهٔ سریع و خصوصی برای Chrome. از هر صفحه متن بردارید، با فضای کاری، دسته‌بندی و برچسب منظمش کنید، با Markdown بنویسید و یادداشت‌های حساس را با رمزنگاری واقعی قفل کنید. همه‌چیز فقط روی کامپیوتر خودتان می‌ماند.
 
-**Languages:** English · فارسی ([README.fa.md](README.fa.md)) — the interface itself ships in both, with the Vazirmatn font bundled for offline use.
+[English README](README.md)
 
-## Features
+## امکانات
 
-- **Quick capture popup** – write a note in one click; an unsaved draft survives the popup closing.
-- **Right-click "Save to ClipNote"** – saves the selected text with its source page. Line breaks are preserved (code, lists).
-- **Manager page** – full editor with split Markdown preview, undo/redo, auto-save, pin/favourite, colours, search and filters.
-- **Workspaces, categories, tags** – plus smart tag suggestions you can accept or ignore.
-- **Locked notes** – PIN or password, AES-256-GCM encryption, optional recovery question (see [SECURITY.md](SECURITY.md)).
-- **Backup** – export/import JSON, export TXT.
-- **Update notice** – checks the public GitHub releases of this project every few hours.
-- **Themes** – four accents, light and dark, adjustable font size.
+- **پاپ‌آپ ثبت سریع** – با یک کلیک یادداشت بنویسید؛ اگر پاپ‌آپ بسته شود، پیش‌نویس ذخیره‌نشده از بین نمی‌رود.
+- **«ذخیره در ClipNote» با راست‌کلیک** – متن انتخاب‌شده را با صفحهٔ منبع ذخیره می‌کند و **خط‌های جدید حفظ می‌شوند** (کد، فهرست).
+- **صفحهٔ مدیریت** – ویرایشگر کامل با پیش‌نمایش Markdown، بازگرداندن/تکرار، ذخیرهٔ خودکار، سنجاق و علاقه‌مندی، رنگ، جستجو و فیلتر.
+- **فضای کاری، دسته‌بندی و برچسب** – همراه با پیشنهاد هوشمند برچسب.
+- **یادداشت قفل‌شده** – پین یا رمز، رمزنگاری AES-256-GCM و سؤال بازیابی اختیاری (جزئیات در [SECURITY.md](SECURITY.md)).
+- **پشتیبان‌گیری** – خروجی/ورودی JSON و خروجی TXT.
+- **اعلان نسخهٔ جدید** – هر چند ساعت یک‌بار انتشارهای عمومی GitHub بررسی می‌شود.
+- **ظاهر** – چهار رنگ، حالت روشن و تیره، اندازهٔ فونت قابل تنظیم، رابط کامل فارسی با فونت وزیرمتن.
 
-## Install (developer / unpacked)
+## نصب (حالت توسعه)
 
-1. Download or clone this repository.
-2. Open `chrome://extensions`, enable **Developer mode**.
-3. Click **Load unpacked** and choose the **`extension/`** folder (the one containing `manifest.json`).
+۱. این مخزن را دانلود یا clone کنید.
+۲. به `chrome://extensions` بروید و **Developer mode** را روشن کنید.
+۳. **Load unpacked** را بزنید و پوشهٔ **`extension/`** (همان که `manifest.json` در آن است) را انتخاب کنید.
 
-To build the installable `.zip` (for sideloading or the Chrome Web Store) run `python scripts/package_extension.py`; it writes `dist/clipnote-<version>.zip` containing only the contents of `extension/`.
+برای ساخت زیپ قابل نصب (نصب دستی یا فروشگاه کروم) دستور `python scripts/package_extension.py` را اجرا کنید؛ فایل `dist/clipnote-<version>.zip` فقط با محتوای `extension/` ساخته می‌شود.
 
-Requires a Chromium browser with Manifest V3 support (Chrome 88+; developed and tested against Chromium 158).
+به مرورگری مبتنی بر Chromium با پشتیبانی از Manifest V3 نیاز دارد (Chrome 88 به بعد؛ توسعه و تست روی Chromium 158 انجام شده است).
 
-## Keyboard shortcuts
+## میانبرها
 
-| Shortcut | Where | Action |
+| میانبر | کجا | کار |
 | --- | --- | --- |
-| `Alt+Shift+N` | browser | Open the ClipNote popup (change it at `chrome://extensions/shortcuts`) |
-| `Alt+N` | popup / manager | New note (`Ctrl/Cmd+N` is reserved by the browser) |
-| `Ctrl/Cmd+S` | editor | Save |
-| `Ctrl/Cmd+F` | list | Focus search |
-| `Ctrl/Cmd+Z` / `Ctrl/Cmd+Shift+Z` or `Ctrl/Cmd+Y` | editor | Undo / redo |
-| `Esc` | everywhere | Close the top-most dialog; leaving an editor with unsaved changes asks first |
+| `Alt+Shift+N` | مرورگر | باز کردن پاپ‌آپ (از `chrome://extensions/shortcuts` قابل تغییر است) |
+| `Alt+N` | پاپ‌آپ / مدیر | یادداشت جدید (`Ctrl+N` را خود مرورگر رزرو کرده است) |
+| `Ctrl+S` | ویرایشگر | ذخیره |
+| `Ctrl+F` | فهرست | رفتن به جستجو |
+| `Ctrl+Z` / `Ctrl+Shift+Z` یا `Ctrl+Y` | ویرایشگر | بازگرداندن / تکرار |
+| `Esc` | همه‌جا | بستن بالاترین پنجره؛ خروج از ویرایشگرِ دارای تغییر ذخیره‌نشده ابتدا می‌پرسد |
 
-Shortcuts work with non-Latin keyboard layouts (for example Persian): the physical key is used when the layout does not produce a Latin letter.
+میانبرها با کیبورد فارسی هم کار می‌کنند.
 
-## Permissions – and why
+## مجوزها و دلیل هر کدام
 
-| Permission | Used for |
+| مجوز | کاربرد |
 | --- | --- |
-| `storage` | Your notes and settings (local only) |
-| `contextMenus` | The right-click "Save to ClipNote" item |
-| `activeTab`, `scripting` | Reading the selected text **with its line breaks** after you click the menu item. Granted only for that click, on that tab; never runs in the background. |
-| `clipboardWrite`, `clipboardRead` | Copy buttons and the Paste button (only on your click) |
-| `notifications` | "Saved" and "update available" notices |
-| `alarms` | A check for a new release every 6 hours |
-| host `https://api.github.com/` | Reading the latest public release of ClipNote. No notes or personal data are ever sent. |
+| `storage` | ذخیرهٔ یادداشت‌ها و تنظیمات (فقط محلی) |
+| `contextMenus` | گزینهٔ راست‌کلیک |
+| `activeTab` و `scripting` | خواندن متن انتخاب‌شده **همراه با خط‌های جدید** بعد از کلیک روی گزینهٔ منو؛ فقط برای همان کلیک و همان تب |
+| `clipboardWrite` / `clipboardRead` | دکمه‌های کپی و چسباندن (فقط با کلیک شما) |
+| `notifications` | اعلان «ذخیره شد» و «نسخهٔ جدید» |
+| `alarms` | بررسی نسخهٔ جدید هر ۶ ساعت |
+| `https://api.github.com/` | خواندن آخرین انتشار عمومی؛ هیچ یادداشت یا داده‌ٔ شخصی ارسال نمی‌شود |
 
-ClipNote has no accounts, no analytics and no remote code.
+## Markdown
 
-## Markdown notes
+سرتیتر، پررنگ/کج/خط‌خورده، لینک، فهرست (شمارهٔ شروع حفظ می‌شود)، نقل‌قول، جدول، کد درون‌خطی و بلوک کد (` ```c++ ` و ` ```c# ` هم درست کار می‌کنند). کد با فونت هم‌عرض نمایش داده می‌شود و دقیقاً همان‌طور که نوشته شده کپی می‌شود.
+تصویر base64 نمایش داده می‌شود؛ تصویر اینترنتی برای حفظ حریم خصوصی بارگذاری **نمی‌شود** و به‌صورت لینک دیده می‌شود.
+فقط خطی که با `# ` (علامت # و یک فاصله) شروع شود سرتیتر است و `#` آن دیده نمی‌شود؛ بقیهٔ `#`ها (مثل `C#` یا `#برچسب` یا `#!/bin/bash`) همان‌طور که نوشته‌اید نمایش داده می‌شوند.
 
-Headings, bold/italic/strike, links, lists (including numbered lists that keep their start number), quotes, tables, inline code and fenced code blocks (` ```c++ `, ` ```c# `, ` ```js ` …). Code is shown in a fixed-width font and copied exactly as written. Bare `https://` addresses become links.
-Images: `data:image/...;base64` images are shown; remote images are **not loaded** (privacy and extension CSP) and appear as a link instead.
-A line that starts with `# ` is a heading and is rendered as one; every other `#` (for example `C#`, `#tag`, `#!/bin/bash`) is shown as typed.
+## ارتقا از نسخهٔ ۱
 
-## Upgrading from 1.x
+- یادداشت‌ها، برچسب‌ها، دسته‌ها و فضاهای کاری شما خودکار حفظ می‌شوند.
+- یادداشت‌های قفل‌شده در اولین باز کردن به قفل جدید ارتقا می‌یابند. سؤال بازیابیِ ساخته‌شده پیش از ۲.۰.۰ در همین ارتقا حذف می‌شود؛ بعدش دوباره ثبتش کنید.
+- فایل‌های پشتیبانِ ساخته‌شده با نسخهٔ ۱ هنوز داده‌های قفلِ قدیمی و ضعیف را دارند؛ بعد از گرفتن خروجی تازه آن‌ها را پاک کنید.
+- میانبر پاپ‌آپ از `Ctrl+Shift+N` (که با پنجرهٔ ناشناس Chrome تداخل داشت) به `Alt+Shift+N` تغییر کرد.
 
-- Your notes, tags, categories and workspaces are kept automatically.
-- Locked notes are upgraded the first time you unlock them (see [SECURITY.md](SECURITY.md)). A recovery question created before 2.0.0 is removed during that upgrade – set it again afterwards.
-- Old backup files made by 1.x still contain the old, weaker lock data: delete them once you have a fresh export.
-- The popup shortcut changed from `Ctrl+Shift+N` (which clashed with Chrome's Incognito window) to `Alt+Shift+N`. A shortcut you already assigned yourself is kept.
+## ساختار پروژه
 
-## Project layout
+- `extension/` – خود افزونه؛ همین پوشه را در Chrome بارگذاری کنید.
+- `tests/` – تست‌های خودکار، `scripts/` – ساخت زیپ، `.github/workflows/` – اجرای خودکار تست‌ها.
+- `CHANGELOG.md`، `SECURITY.md`، `AGENT_PROMPT.md` – تغییرات، نکات امنیتی و پرامت بازبینی.
 
-```
-extension/              the Chrome extension – this is the folder you load in Chrome
-  manifest.json           MV3 manifest
-  background.js           service worker: right-click save, update alarm, notifications
-  shared.js               storage, notes model, encryption, Markdown, update check
-  popup.html/js/css       quick-capture popup
-  options.html/js/css     full manager and settings
-  shared.css              shared design tokens and components
-  assets/  icons/         bundled fonts and icons
-tests/                  automated regression suite (see tests/README.md)
-scripts/                package_extension.py – builds dist/clipnote-<version>.zip
-.github/workflows/      CI that runs the suite
-AGENT_PROMPT.md         review/approval prompt for an automated reviewer
-CHANGELOG.md  SECURITY.md  README.fa.md
-```
+## توسعه و تست
 
-## Development & tests
+به [tests/README.md](tests/README.md) نگاه کنید. مجموعهٔ تست (حدود ۱۰۰ بررسی) فایل‌های واقعی افزونه را در Chromium و با یک شبیه‌ساز کوچک `chrome.*` اجرا می‌کند.
 
-See [tests/README.md](tests/README.md). The suite (about 100 checks) runs the real extension files in Chromium with a small `chrome.*` simulation.
+## سازنده
 
-## Author
-
-Created by [Kourosh](https://github.com/Kourosh242).
+ساخته‌شده توسط [Kourosh](https://github.com/Kourosh242).
