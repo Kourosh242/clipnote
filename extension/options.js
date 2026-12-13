@@ -681,7 +681,8 @@
   function t(key, params = {}) {
     let text = I18N[locale()][key] || I18N.en[key] || key;
     Object.entries(params).forEach(([name, value]) => {
-      text = text.replace(`{${name}}`, value);
+      // split/join: a category or workspace name containing "$&" or "$'" must be inserted literally.
+      text = text.split(`{${name}}`).join(String(value));
     });
     return text;
   }
@@ -1596,7 +1597,7 @@
     const displayContent = getNoteDisplayContent(note, lockSession);
     const preview = noteLocked
       ? t('previewHidden')
-      : escapeHtml((displayContent || '').replace(/#/g, '').replace(/\n/g, ' ').slice(0, 140)) || t('untitled');
+      : escapeHtml((displayContent || '').replace(/\s*\n\s*/g, ' ').slice(0, 140)) || t('untitled');
     const badges = [];
     if (workspace) badges.push(`<span class="cn-label cn-workspace-badge">${escapeHtml(workspaceLabel(workspace))}</span>`);
     if (note.category) badges.push(`<span class="cn-label" style="background:${colorStyle.bg};color:${colorStyle.text};border:1px solid ${colorStyle.border}">${escapeHtml(note.category)}</span>`);

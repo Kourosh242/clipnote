@@ -11,13 +11,13 @@ python tests/run_all.py                              # everything, both storage-
 
 # or one suite at a time:
 python tests/test_security_and_data_loss.py          # 32 checks
-python tests/test_markdown_updates_ui.py             # 53 checks
+python tests/test_markdown_updates_ui.py             # 55 checks
 python tests/test_popup_lock_upgrade.py              # 6 checks
 python tests/test_editor_extras.py                   # 6 checks
 python tests/test_update_timeout.py                  # 1 check (takes ~13 s)
 ```
 
-The first, second and fifth scripts accept `event-first` (default) or `event-after`: the order in which `storage.onChanged` is delivered relative to the write's completion. Timing-sensitive fixes must pass in both.
+The first, second and third scripts accept `event-first` (default) or `event-after`: the order in which `storage.onChanged` is delivered relative to the write's completion. Timing-sensitive fixes must pass in both.
 
 `tests/fixtures/v1_notes.json` contains notes locked by ClipNote 1.3.3 (password `oldpass` / `pw`, recovery answer `ans`) to test the automatic upgrade.
 
